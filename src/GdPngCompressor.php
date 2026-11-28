@@ -12,12 +12,13 @@ final readonly class GdPngCompressor implements ImageCompressorInterface
     /** @var list<string> */
     private const array SUPPORTED = ['image/png'];
 
+    /** @throws CompressionExceptionInterface */
     public function __construct(
         private int $defaultCompressionLevel = 6,
         private ImageCompressionLimits $limits = new ImageCompressionLimits(),
     ) {
         if ($defaultCompressionLevel < 0 || $defaultCompressionLevel > 9) {
-            throw new CompressionException('PNG compression level must be between 0 and 9.');
+            throw new CompressionConfigurationException('PNG compression level must be between 0 and 9.');
         }
     }
 

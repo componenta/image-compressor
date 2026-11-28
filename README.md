@@ -32,20 +32,15 @@ $compressor = new ImageCompressor(new FinfoDetector(), [
     new GdAvifCompressor(),
 ]);
 
-$source = file_get_contents('photo.jpg');
-if ($source === false) {
-    throw new \RuntimeException('Unable to read image.');
-}
-
-$image = $compressor->compress(
-    $source,
+$image = $compressor->compressFile(
+    'photo.jpg',
     new ImageCompressionOptions(quality: 85, onlyIfSmaller: true),
 );
 
 file_put_contents('compressed.jpg', $image->content);
 ```
 
-Pass image bytes or a PSR-7 stream, not a file path. ImageCompressor detects the source MIME type and selects a codec registered through the constructor or added later.
+`compressFile()` accepts a local file path; `compress()` accepts image bytes or a PSR-7 stream. The orchestrator detects the MIME type from the content and selects a registered codec.
 
 ## Supported formats
 
@@ -74,6 +69,10 @@ public function compress(
     string|StreamInterface $source,
     ?ImageCompressionOptions $options = null,
 ): CompressedImage;
+public function compressFile(
+    string $path,
+    ?ImageCompressionOptions $options = null,
+): CompressedImage;
 public function canCompress(string|StreamInterface $source): bool;
 public function addCompressor(ImageCompressorInterface $compressor): void;
 ```
@@ -84,13 +83,20 @@ public function addCompressor(ImageCompressorInterface $compressor): void;
 
 `supports()` is a codec-level check for a known source MIME type. For example, `$codec->supports('image/jpeg')` checks format support and required GD codec availability without reading image data. The orchestrator calls `supports()` itself when selecting a codec.
 
-Do not call `canCompress()` routinely before `compress()`; the operation performs its own checks. A preflight duplicates source reading and MIME detection.
+Do not call `canCompress()` routinely before `compress()` or `compressFile()`; the operation performs its own checks. A preflight duplicates source reading and MIME detection.
+
+`compressFile()` reads a local regular file within `maxInputBytes`, closes it and returns `CompressedImage` without modifying the source. URLs, stream wrappers and special files are unsupported; symlinks to regular files are allowed. The caller is responsible for path authorization.
 
 ### Direct codec use
 
 Use a codec directly when the format is known:
 
 ```php
+$source = file_get_contents('photo.jpg');
+if ($source === false) {
+    throw new \RuntimeException('Unable to read image.');
+}
+
 $codec = new GdJpegCompressor(defaultQuality: 85);
 if ($codec->supports('image/jpeg')) {
     $image = $codec->compress($source);
@@ -152,9 +158,30 @@ Limits are not absolute bounds on native memory or processing time. For untruste
 
 ## Errors
 
-- `CompressionException` — read failures, unsupported formats or options, invalid images, exceeded limits and processing failures.
-- `CompressionStreamPositionRestoreException` — stream position could not be restored; a subtype of the above, also possible from `canCompress()`. The original read failure is available in `readFailure` and the restoration error through `getPrevious()`.
-- `InvalidArgumentException` — invalid resource limits.
+Catch failures by their interfaces; the categories are independent.
+
+| Interface | Cause |
+| --- | --- |
+| `CompressionExceptionInterface` | Unsupported formats or options, invalid images, exceeded limits, compression or configuration failures. |
+| `CompressionFileExceptionInterface` | File access, invalid paths or file I/O failures in `compressFile()`. |
+| `CompressionStreamExceptionInterface` | Failure reading or positioning a caller-owned stream. |
+
+File failures are represented by `CompressionFileUnavailableException` (unresolvable or inaccessible file), `CompressionInvalidFileException` (invalid path or file type), and `CompressionFileReadException` (opening, reading or closing failure). PHP cannot always distinguish absence from denied access during path resolution. Exceeding the file input byte limit is a compression error, not a file I/O failure.
+
+`CompressionConfigurationException` implements `CompressionExceptionInterface` and extends `InvalidArgumentException`. `CompressionStreamPositionRestoreExceptionInterface` extends `CompressionStreamExceptionInterface`: the stream position is no longer guaranteed, the original read failure is available in `readFailure`, and the restoration failure through `getPrevious()`. Unlike ordinary read failures, this failure is not suppressed by `canCompress()`.
+
+```php
+use Componenta\Image\CompressionExceptionInterface;
+use Componenta\Image\CompressionFileExceptionInterface;
+
+try {
+    $image = $compressor->compressFile('photo.jpg');
+} catch (CompressionFileExceptionInterface $error) {
+    // Source access failure.
+} catch (CompressionExceptionInterface $error) {
+    // Compression failure.
+}
+```
 
 ## Image processing behavior
 
@@ -174,6 +201,10 @@ Implement `ImageCompressorInterface`:
 ```php
 interface ImageCompressorInterface
 {
+    /**
+     * @throws CompressionExceptionInterface
+     * @throws CompressionStreamExceptionInterface
+     */
     public function compress(
         string|StreamInterface $source,
         ?ImageCompressionOptions $options = null,

@@ -12,12 +12,13 @@ final readonly class GdJpegCompressor implements ImageCompressorInterface
     /** @var list<string> */
     private const array SUPPORTED = ['image/jpeg'];
 
+    /** @throws CompressionExceptionInterface */
     public function __construct(
         private int $defaultQuality = 82,
         private ImageCompressionLimits $limits = new ImageCompressionLimits(),
     ) {
         if ($defaultQuality < 0 || $defaultQuality > 100) {
-            throw CompressionException::invalidQuality($defaultQuality);
+            throw new CompressionConfigurationException(sprintf('Default quality must be between 0 and 100, %d given.', $defaultQuality));
         }
     }
 

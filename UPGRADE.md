@@ -10,7 +10,7 @@
 
 - Result objects reject empty bytes, non-image or parameterized MIME types, and invalid extensions. MIME and extension metadata are normalized to lowercase.
 
-- A failed seekable stream restoration now throws `CompressionStreamPositionRestoreException` from both operations and capability probes. It preserves both failure causes instead of silently returning false.
+- Catch operation failures via `CompressionExceptionInterface`, filesystem access via `CompressionFileExceptionInterface`, and stream I/O via `CompressionStreamExceptionInterface`. Stream restoration failures implement `CompressionStreamPositionRestoreExceptionInterface`, retain both causes and no longer implement the compression exception interface. They are propagated by capability probes. Invalid configuration is a `CompressionConfigurationException` (also an `InvalidArgumentException`). Custom codecs must declare and implement the exception interfaces in their operation contracts.
 
 - For image MIME types mapped in the default MIME catalog, result extensions must match that catalog. Unmapped custom image types can supply their own valid extension.
 
@@ -23,3 +23,5 @@
 - GD uses seven-bit internal alpha precision. PNG's lossless encoding does not guarantee exact preservation of every original eight-bit alpha sample through GD.
 
 - WebP still-image validation also rejects multiple image bitstreams, duplicate or misplaced extended headers, and animation frame chunks even when the animation flag is clear. Unflagged animation control metadata alone remains accepted.
+
+- `ImageCompressor::compressFile()` reads a caller-authorized regular file within the configured input limit and returns a `CompressedImage` without overwriting the source.
