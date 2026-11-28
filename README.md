@@ -10,7 +10,7 @@ Re-encode still raster images without changing their format. To change the forma
 composer require componenta/image-compressor
 ```
 
-Requires PHP 8.4 or later within PHP 8.x, the `gd` and `exif` extensions, and a GD build with the required formats. Composer dependencies include Componenta Config 4 and MIME Type Detector 2.
+Requires PHP 8.4 or later within PHP 8.x, the `gd` and `exif` extensions, and the required GD codecs. Dependencies: Componenta Config 4 and MIME Type Detector 2.
 
 Documentation for version 2.x. [Upgrade guide](UPGRADE.md).
 
@@ -22,8 +22,8 @@ use Componenta\Image\GdAvifCompressor;
 use Componenta\Image\GdJpegCompressor;
 use Componenta\Image\GdPngCompressor;
 use Componenta\Image\GdWebPCompressor;
-use Componenta\Image\${name};
-use Componenta\Image\${opt};
+use Componenta\Image\ImageCompressor;
+use Componenta\Image\ImageCompressionOptions;
 
 $compressor = new ImageCompressor(new FinfoDetector(), [
     new GdJpegCompressor(),
@@ -45,7 +45,7 @@ $image = $compressor->compress(
 file_put_contents('compressed.jpg', $image->content);
 ```
 
-Pass raw image bytes or a PSR-7 stream (`Psr\Http\Message\StreamInterface`), not a file path. The orchestrator detects the source MIME type and selects a registered codec. When constructing `ImageCompressor` directly, only explicitly registered codecs are used.
+Pass image bytes or a PSR-7 stream, not a file path. ImageCompressor detects the source MIME type and selects a codec registered through the constructor or added later.
 
 ## Supported formats
 
@@ -58,11 +58,11 @@ Pass raw image bytes or a PSR-7 stream (`Psr\Http\Message\StreamInterface`), not
 
 Each built-in codec accepts only its own format, including recognized MIME aliases such as `image/pjpeg` for JPEG and `image/x-png` for PNG.
 
-Actual codec availability depends on the GD build.
-
 ## Public API
 
 ### `ImageCompressor`
+
+Public method and property signatures:
 
 ```php
 public function __construct(
@@ -97,8 +97,6 @@ All built-in codecs implement `ImageCompressorInterface`. `supports(string $mime
 
 ### `ImageCompressionOptions`
 
-Immutable operation settings.
-
 | Parameter | Formats | Value |
 | --- | --- | --- |
 | `quality` | JPEG, WebP, AVIF | `int`, 0–100. Encoding quality. |
@@ -119,7 +117,7 @@ With `onlyIfSmaller: true`, encoding is attempted first. Exceeding the output li
 | `extension: string` | Extension without a leading dot, e.g. `webp`. |
 | `size: int` | Size in bytes. |
 
-All properties are read-only. Construction validates nonempty content, a concrete image MIME type without parameters, and extension compatibility for known types. Custom types outside the default MIME catalog may use a valid custom extension. These checks do not validate the encoded bytes or authorize a storage path.
+Create a result with `new CompressedImage($content, $mimeType, $extension)`. All properties are read-only. Content must be nonempty; the MIME type must be a concrete image type without parameters; the extension must be valid and match known types. Unknown types may use a valid custom extension. MIME type and extension are normalized to lowercase. Metadata validation does not validate bytes or authorize a storage path.
 
 ## Streams and resource limits
 
@@ -156,9 +154,9 @@ Limits are not absolute bounds on native memory or processing time. For untruste
 
 ## Image processing behavior
 
-- Only still images are supported. GIF, animated PNG (APNG), animated WebP and AVIF sequences are unsupported. Malformed containers are rejected; the checks are not full image validation.
+- Built-in codecs process still images only. GIF, APNG, animated WebP and AVIF sequences are unsupported. Structural checks are not complete image validation.
 - JPEG EXIF orientation is applied during re-encoding.
-- Preservation of metadata, ICC profiles, HDR and original bit depth is not guaranteed. Trailing data outside JPEG and WebP containers is accepted and discarded during re-encoding.
+- Metadata, ICC profiles, HDR and original bit depth are not guaranteed to be preserved. Trailing data beyond the JPEG end marker or WebP container is discarded during re-encoding.
 - GD uses seven-bit internal alpha precision; eight-bit PNG alpha samples may change by one. Low AVIF quality can also affect transparency precision.
 - 16-bit PNGs are rejected because GD cannot preserve their bit depth. PNG palettes and transparency color keys are retained where supported by GD.
 - AVIF with non-identity primary-image display transforms (rotation, reflection, cropping or non-square pixels) is rejected. AVIF with movie tracks requires the `avif` major brand.
@@ -191,7 +189,7 @@ The `Componenta\Image\ImageCompressorConfigProvider` config provider registers `
 $compressor = $container->get(ImageCompressor::class);
 ```
 
-Register `ImageCompressionLimits::class` in the container to configure the orchestrator and codecs created by the default factories. Independently overridden codecs retain their own settings. A registered `MimeTypeDetectorInterface` is used if present; otherwise the factories use `FinfoDetector`.
+Register `ImageCompressionLimits::class` to configure default factory limits, and `MimeTypeDetectorInterface::class` to replace the default `FinfoDetector`. Overridden codecs retain their own settings.
 
 ## License
 
