@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Componenta\Image\CompressionException;
-use Componenta\Image\GdAvifCompressor;
+use Componenta\Image\Compressor\Exception\CompressionException;
+use Componenta\Image\Compressor\Codec\GdAvifCompressor;
 
 // Independently encoded with libavif 1.2.1, 16x8 RGB test pattern, sRGB.
 // Display properties are real, associated BMFF properties, not byte-string markers.

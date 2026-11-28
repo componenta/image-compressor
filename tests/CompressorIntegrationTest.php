@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Componenta\Image\Factory\ImageCompressorFactory;
-use Componenta\Image\ImageCompressionLimits;
-use Componenta\Image\CompressionException;
+use Componenta\Image\Compressor\Factory\ImageCompressorFactory;
+use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\Internal\EncodedOutput;
 use GuzzleHttp\Psr7\NoSeekStream;
 use GuzzleHttp\Psr7\Utils;
@@ -41,7 +41,7 @@ test('direct codec factory forwards the configured output limits', function (): 
     $container = $this->createMock(ContainerInterface::class);
     $container->method('has')->with(ImageCompressionLimits::class)->willReturn(true);
     $container->method('get')->with(ImageCompressionLimits::class)->willReturn($limits);
-    $codec = (new \Componenta\Image\Factory\GdPngCompressorFactory())($container);
+    $codec = (new \Componenta\Image\Compressor\Factory\GdPngCompressorFactory())($container);
     $image = imagecreatetruecolor(3, 2);
     $source = EncodedOutput::capture(static fn(): bool => imagepng($image));
     expect(fn() => $codec->compress($source))->toThrow(CompressionException::class, 'output byte limit');

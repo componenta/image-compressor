@@ -2,8 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image;
+namespace Componenta\Image\Compressor;
 
+use Componenta\Image\Compressor\Contract\ImageCompressorInterface;
+use Componenta\Image\Compressor\Exception\CompressionStreamPositionRestoreExceptionInterface;
+use Componenta\Image\Compressor\Exception\CompressionStreamExceptionInterface;
+use Componenta\Image\Compressor\Exception\CompressionFileExceptionInterface;
+use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
+use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Detector\DetectorException;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Compressor\Internal\FileReader;

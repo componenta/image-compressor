@@ -2,7 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image;
+namespace Componenta\Image\Compressor;
+
+use Componenta\Image\Compressor\Exception\CompressionException;
 
 use Componenta\Detector\Ext;
 use Componenta\Detector\MimeType;
@@ -14,7 +16,7 @@ final class CompressedImage
     public readonly string $mimeType;
     public readonly string $extension;
 
-    /** @throws CompressionExceptionInterface */
+    /** @throws CompressionException */
     public function __construct(
         public readonly string $content,
         string $mimeType,

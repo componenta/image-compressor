@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Componenta\Image\Compressor\Internal;
 
-use Componenta\Image\CompressionException;
-use Componenta\Image\CompressionExceptionInterface;
-use Componenta\Image\CompressionFileExceptionInterface;
-use Componenta\Image\CompressionFileReadException;
-use Componenta\Image\CompressionFileUnavailableException;
-use Componenta\Image\CompressionInvalidFileException;
+use Componenta\Image\Compressor\Exception\CompressionException;
+use Componenta\Image\Compressor\Exception\CompressionFileExceptionInterface;
+use Componenta\Image\Compressor\Exception\CompressionFileReadException;
+use Componenta\Image\Compressor\Exception\CompressionFileUnavailableException;
+use Componenta\Image\Compressor\Exception\CompressionInvalidFileException;
 
 /** @internal */
 final class FileReader
@@ -18,7 +17,7 @@ final class FileReader
      * Read a caller-authorized regular file, bounded even if it grows.
      *
      * @throws CompressionFileExceptionInterface
-     * @throws CompressionExceptionInterface If the input byte limit is exceeded.
+     * @throws CompressionException If the input byte limit is exceeded.
      */
     public static function read(string $path, int $maxBytes): string
     {
@@ -79,6 +78,7 @@ final class FileReader
         }
     }
 
+    /** @throws CompressionFileExceptionInterface */
     private static function resolve(string $path): string
     {
         try {

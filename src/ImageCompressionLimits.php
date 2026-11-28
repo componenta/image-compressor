@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image;
+namespace Componenta\Image\Compressor;
+
+use Componenta\Image\Compressor\Exception\CompressionConfigurationException;
 
 /** Byte limits for orchestration and codecs; geometry limits for codecs. Not a native memory or CPU bound. */
 final readonly class ImageCompressionLimits
 {
-    /** @throws CompressionExceptionInterface */
+    /** @throws CompressionConfigurationException */
     public function __construct(
         public int $maxInputBytes = 33554432,
         public int $maxPixels = 16000000,

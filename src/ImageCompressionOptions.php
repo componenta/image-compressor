@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image;
+namespace Componenta\Image\Compressor;
+
+use Componenta\Image\Compressor\Exception\CompressionException;
 
 final readonly class ImageCompressionOptions
 {
-    /** @throws CompressionExceptionInterface */
+    /** @throws CompressionException */
     public function __construct(
         public ?int $quality = null,
         public ?int $compressionLevel = null,

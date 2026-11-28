@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Componenta\Image\Compressor\Internal;
 
-use Componenta\Image\CompressionException;
-use Componenta\Image\CompressionExceptionInterface;
-use Componenta\Image\CompressionStreamException;
-use Componenta\Image\CompressionStreamExceptionInterface;
-use Componenta\Image\CompressionStreamPositionRestoreException;
+use Componenta\Image\Compressor\Exception\CompressionException;
+use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
+use Componenta\Image\Compressor\Exception\CompressionStreamException;
+use Componenta\Image\Compressor\Exception\CompressionStreamExceptionInterface;
+use Componenta\Image\Compressor\Exception\CompressionStreamPositionRestoreException;
 use Psr\Http\Message\StreamInterface;
 
 /** @internal */
@@ -76,6 +76,7 @@ final class SourceReader
         }
     }
 
+    /** @throws CompressionException */
     private static function assertSize(string $source, int $maxBytes): void
     {
         if (strlen($source) > $maxBytes) {

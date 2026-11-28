@@ -2,8 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image;
+namespace Componenta\Image\Compressor\Codec;
 
+use Componenta\Image\Compressor\Contract\ImageCompressorInterface;
+use Componenta\Image\Compressor\ImageCompressionOptions;
+use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Compressor\Exception\CompressionException;
+use Componenta\Image\Compressor\Exception\CompressionConfigurationException;
+use Componenta\Image\Compressor\CompressedImage;
 use Componenta\Image\Compressor\Internal\GdProcessor;
 use Psr\Http\Message\StreamInterface;
 
@@ -12,7 +18,7 @@ final readonly class GdAvifCompressor implements ImageCompressorInterface
     /** @var list<string> */
     private const array SUPPORTED = ['image/avif'];
 
-    /** @throws CompressionExceptionInterface */
+    /** @throws CompressionConfigurationException */
     public function __construct(
         private int $defaultQuality = 80,
         private ImageCompressionLimits $limits = new ImageCompressionLimits(),
@@ -22,6 +28,7 @@ final readonly class GdAvifCompressor implements ImageCompressorInterface
         }
     }
 
+    /** @inheritDoc */
     #[\Override]
     public function compress(
         string|StreamInterface $source,

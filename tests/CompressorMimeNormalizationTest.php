@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Componenta\Image\GdAvifCompressor;
-use Componenta\Image\GdJpegCompressor;
-use Componenta\Image\GdPngCompressor;
-use Componenta\Image\GdWebPCompressor;
+use Componenta\Image\Compressor\Codec\GdAvifCompressor;
+use Componenta\Image\Compressor\Codec\GdJpegCompressor;
+use Componenta\Image\Compressor\Codec\GdPngCompressor;
+use Componenta\Image\Compressor\Codec\GdWebPCompressor;
 
 test('source MIME normalization preserves case and horizontal whitespace but not control bytes', function (): void {
     foreach ([['image/jpeg', new GdJpegCompressor()], ['image/png', new GdPngCompressor()], ['image/webp', new GdWebPCompressor()], ['image/avif', new GdAvifCompressor()]] as [$mime, $codec]) {

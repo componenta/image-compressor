@@ -2,19 +2,25 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image;
+namespace Componenta\Image\Compressor\Codec;
 
+use Componenta\Image\Compressor\Contract\ImageCompressorInterface;
+use Componenta\Image\Compressor\ImageCompressionOptions;
+use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Compressor\Exception\CompressionException;
+use Componenta\Image\Compressor\Exception\CompressionConfigurationException;
+use Componenta\Image\Compressor\CompressedImage;
 use Componenta\Image\Compressor\Internal\GdProcessor;
 use Psr\Http\Message\StreamInterface;
 
-final readonly class GdWebPCompressor implements ImageCompressorInterface
+final readonly class GdJpegCompressor implements ImageCompressorInterface
 {
     /** @var list<string> */
-    private const array SUPPORTED = ['image/webp'];
+    private const array SUPPORTED = ['image/jpeg'];
 
-    /** @throws CompressionExceptionInterface */
+    /** @throws CompressionConfigurationException */
     public function __construct(
-        private int $defaultQuality = 80,
+        private int $defaultQuality = 82,
         private ImageCompressionLimits $limits = new ImageCompressionLimits(),
     ) {
         if ($defaultQuality < 0 || $defaultQuality > 100) {
@@ -22,6 +28,7 @@ final readonly class GdWebPCompressor implements ImageCompressorInterface
         }
     }
 
+    /** @inheritDoc */
     #[\Override]
     public function compress(
         string|StreamInterface $source,
@@ -31,14 +38,14 @@ final readonly class GdWebPCompressor implements ImageCompressorInterface
             throw new CompressionException('Options are not supported by this image codec.');
         }
         $level = $options->quality ?? $this->defaultQuality;
-        $content = GdProcessor::process($source, self::SUPPORTED, 'image/webp', $level, $this->limits, avifSpeed: null, onlyIfSmaller: $options->onlyIfSmaller ?? false);
+        $content = GdProcessor::process($source, self::SUPPORTED, 'image/jpeg', $level, $this->limits, avifSpeed: null, onlyIfSmaller: $options->onlyIfSmaller ?? false);
 
-        return new CompressedImage($content, 'image/webp', 'webp');
+        return new CompressedImage($content, 'image/jpeg', 'jpg');
     }
 
     #[\Override]
     public function supports(string $mimeType): bool
     {
-        return GdProcessor::supports($mimeType, self::SUPPORTED, 'image/webp');
+        return GdProcessor::supports($mimeType, self::SUPPORTED, 'image/jpeg');
     }
 }

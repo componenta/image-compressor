@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Componenta\Image\GdPngCompressor;
+use Componenta\Image\Compressor\Codec\GdPngCompressor;
 
 // Independently generated PNG chunks, packed samples and CRCs. Expectations
 // come from the original sample values and tRNS table, not a GD round trip.

@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-use Componenta\Image\GdJpegCompressor;
-use Componenta\Image\ImageCompressionOptions;
-use Componenta\Image\ImageCompressionLimits;
-use Componenta\Image\CompressionException;
+use Componenta\Image\Compressor\Codec\GdJpegCompressor;
+use Componenta\Image\Compressor\ImageCompressionOptions;
+use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\Internal\EncodedOutput;
 
 function compressorOrientationFixture(int $orientation, bool $littleEndian): string

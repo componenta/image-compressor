@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-use Componenta\Image\CompressionConfigurationException;
-use Componenta\Image\CompressionExceptionInterface;
-use Componenta\Image\CompressionFileExceptionInterface;
-use Componenta\Image\CompressionStreamExceptionInterface;
-use Componenta\Image\GdAvifCompressor;
-use Componenta\Image\GdJpegCompressor;
-use Componenta\Image\GdPngCompressor;
-use Componenta\Image\GdWebPCompressor;
-use Componenta\Image\ImageCompressionLimits;
+use Componenta\Image\Compressor\Exception\CompressionConfigurationException;
+use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
+use Componenta\Image\Compressor\Exception\CompressionFileExceptionInterface;
+use Componenta\Image\Compressor\Exception\CompressionStreamExceptionInterface;
+use Componenta\Image\Compressor\Codec\GdAvifCompressor;
+use Componenta\Image\Compressor\Codec\GdJpegCompressor;
+use Componenta\Image\Compressor\Codec\GdPngCompressor;
+use Componenta\Image\Compressor\Codec\GdWebPCompressor;
+use Componenta\Image\Compressor\ImageCompressionLimits;
 
 test('invalid codec and resource configuration implements the domain contract', function (): void {
     foreach ([

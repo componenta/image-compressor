@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image\Tests;
+namespace Componenta\Image\Compressor\Tests;
 
-use Componenta\Image\CompressedImage;
+use Componenta\Image\Compressor\CompressedImage;
 use PHPUnit\Framework\TestCase;
 
 final class CompressedImageTest extends TestCase

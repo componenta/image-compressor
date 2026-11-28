@@ -2,13 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image;
+namespace Componenta\Image\Compressor;
 
-use Componenta\Image\Factory\GdAvifCompressorFactory;
-use Componenta\Image\Factory\GdJpegCompressorFactory;
-use Componenta\Image\Factory\GdPngCompressorFactory;
-use Componenta\Image\Factory\GdWebPCompressorFactory;
-use Componenta\Image\Factory\ImageCompressorFactory;
+use Componenta\Image\Compressor\Codec\GdWebPCompressor;
+use Componenta\Image\Compressor\Codec\GdPngCompressor;
+use Componenta\Image\Compressor\Codec\GdJpegCompressor;
+use Componenta\Image\Compressor\Codec\GdAvifCompressor;
+use Componenta\Image\Compressor\Factory\GdAvifCompressorFactory;
+use Componenta\Image\Compressor\Factory\GdJpegCompressorFactory;
+use Componenta\Image\Compressor\Factory\GdPngCompressorFactory;
+use Componenta\Image\Compressor\Factory\GdWebPCompressorFactory;
+use Componenta\Image\Compressor\Factory\ImageCompressorFactory;
 
 final class ImageCompressorConfigProvider extends \Componenta\Config\ConfigProvider
 {

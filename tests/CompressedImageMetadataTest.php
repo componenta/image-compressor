@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Componenta\Image\CompressedImage;
-use Componenta\Image\CompressionException;
+use Componenta\Image\Compressor\CompressedImage;
+use Componenta\Image\Compressor\Exception\CompressionException;
 
 test('image results normalize valid format metadata', function (): void {
     $result = new CompressedImage('bytes', 'IMAGE/JPEG', 'JPG');

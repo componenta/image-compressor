@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Componenta\Image\GdPngCompressor;
+use Componenta\Image\Compressor\Codec\GdPngCompressor;
 
 test('grayscale PNG color-key transparency is preserved at every supported input depth', function (int $depth, string $fixture): void {
     $source = base64_decode($fixture, true);

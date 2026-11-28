@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image\Tests;
+namespace Componenta\Image\Compressor\Tests;
 
 use Componenta\Detector\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
-use Componenta\Image\CompressedImage;
-use Componenta\Image\CompressionException;
-use Componenta\Image\ImageCompressor;
-use Componenta\Image\ImageCompressorInterface;
+use Componenta\Image\Compressor\CompressedImage;
+use Componenta\Image\Compressor\Exception\CompressionException;
+use Componenta\Image\Compressor\ImageCompressor;
+use Componenta\Image\Compressor\Contract\ImageCompressorInterface;
 use PHPUnit\Framework\TestCase;
 
 final class CompressorResultContractTest extends TestCase

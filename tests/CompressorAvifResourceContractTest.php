@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Componenta\Image\CompressionException;
-use Componenta\Image\GdAvifCompressor;
+use Componenta\Image\Compressor\Exception\CompressionException;
+use Componenta\Image\Compressor\Codec\GdAvifCompressor;
 use Componenta\Image\Compressor\Internal\AvifStructure;
 use Componenta\Image\Compressor\Internal\EncodedOutput;
 

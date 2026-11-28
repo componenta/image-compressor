@@ -14,16 +14,18 @@ Requires PHP 8.4 or later within PHP 8.x, the `gd` and `exif` extensions, and th
 
 Documentation for version 2.x. [Upgrade guide](UPGRADE.md).
 
+Public classes live in `Componenta\Image\Compressor`; codecs in `Componenta\Image\Compressor\Codec`, contracts in `Componenta\Image\Compressor\Contract`, exceptions in `Componenta\Image\Compressor\Exception`, and factories in `Componenta\Image\Compressor\Factory`.
+
 ## Quick start
 
 ```php
 use Componenta\Detector\FinfoDetector;
-use Componenta\Image\GdAvifCompressor;
-use Componenta\Image\GdJpegCompressor;
-use Componenta\Image\GdPngCompressor;
-use Componenta\Image\GdWebPCompressor;
-use Componenta\Image\ImageCompressor;
-use Componenta\Image\ImageCompressionOptions;
+use Componenta\Image\Compressor\Codec\GdAvifCompressor;
+use Componenta\Image\Compressor\Codec\GdJpegCompressor;
+use Componenta\Image\Compressor\Codec\GdPngCompressor;
+use Componenta\Image\Compressor\Codec\GdWebPCompressor;
+use Componenta\Image\Compressor\ImageCompressor;
+use Componenta\Image\Compressor\ImageCompressionOptions;
 
 $compressor = new ImageCompressor(new FinfoDetector(), [
     new GdJpegCompressor(),
@@ -171,8 +173,8 @@ File failures are represented by `CompressionFileUnavailableException` (unresolv
 `CompressionConfigurationException` implements `CompressionExceptionInterface` and extends `InvalidArgumentException`. `CompressionStreamPositionRestoreExceptionInterface` extends `CompressionStreamExceptionInterface`: the stream position is no longer guaranteed, the original read failure is available in `readFailure`, and the restoration failure through `getPrevious()`. Unlike ordinary read failures, this failure is not suppressed by `canCompress()`.
 
 ```php
-use Componenta\Image\CompressionExceptionInterface;
-use Componenta\Image\CompressionFileExceptionInterface;
+use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
+use Componenta\Image\Compressor\Exception\CompressionFileExceptionInterface;
 
 try {
     $image = $compressor->compressFile('photo.jpg');
@@ -218,7 +220,7 @@ Pass the codec to the constructor or call `addCompressor($codec)`. When invoked 
 
 ## Container integration
 
-The `Componenta\Image\ImageCompressorConfigProvider` config provider registers `ImageCompressor` and the four built-in codecs. After loading the configuration, resolve the service from a PSR-11 container:
+The `Componenta\Image\Compressor\ImageCompressorConfigProvider` config provider registers `ImageCompressor` and the four built-in codecs. After loading the configuration, resolve the service from a PSR-11 container:
 
 ```php
 $compressor = $container->get(ImageCompressor::class);

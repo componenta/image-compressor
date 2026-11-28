@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Componenta\Image\Compressor\Internal;
 
-use Componenta\Image\CompressionException;
-use Componenta\Image\ImageCompressionLimits;
+use Componenta\Image\Compressor\Exception\CompressionException;
+use Componenta\Image\Compressor\ImageCompressionLimits;
 use GdImage;
 use Psr\Http\Message\StreamInterface;
 

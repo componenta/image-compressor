@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image\Tests;
+namespace Componenta\Image\Compressor\Tests;
 
-use Componenta\Image\CompressionException;
-use Componenta\Image\ImageCompressionOptions;
+use Componenta\Image\Compressor\Exception\CompressionException;
+use Componenta\Image\Compressor\ImageCompressionOptions;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 

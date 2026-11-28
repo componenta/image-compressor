@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image\Tests;
+namespace Componenta\Image\Compressor\Tests;
 
 use Componenta\Detector\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
-use Componenta\Image\CompressionException;
-use Componenta\Image\CompressedImage;
-use Componenta\Image\ImageCompressor;
-use Componenta\Image\ImageCompressorInterface;
-use Componenta\Image\ImageCompressionLimits;
+use Componenta\Image\Compressor\Exception\CompressionException;
+use Componenta\Image\Compressor\CompressedImage;
+use Componenta\Image\Compressor\ImageCompressor;
+use Componenta\Image\Compressor\Contract\ImageCompressorInterface;
+use Componenta\Image\Compressor\ImageCompressionLimits;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\StreamInterface;
 
@@ -69,7 +69,7 @@ final class CompressorStreamContractTest extends TestCase
         $handler = $this->createMock(ImageCompressorInterface::class);
         $handler->method('supports')->with('image/jpeg')->willReturn(true);
         $handler->method('compress')->willReturnCallback(
-            static function (string|StreamInterface $source, ?\Componenta\Image\ImageCompressionOptions $options = null) use ($expected): CompressedImage {
+            static function (string|StreamInterface $source, ?\Componenta\Image\Compressor\ImageCompressionOptions $options = null) use ($expected): CompressedImage {
                 self::assertSame($expected, $source);
 
                 return new CompressedImage('result', 'image/jpeg', 'jpg');

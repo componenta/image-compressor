@@ -3,12 +3,12 @@
 declare(strict_types=1);
 
 use Componenta\Detector\FinfoDetector;
-use Componenta\Image\GdJpegCompressor;
-use Componenta\Image\GdPngCompressor;
-use Componenta\Image\GdWebPCompressor;
-use Componenta\Image\GdAvifCompressor;
-use Componenta\Image\ImageCompressor;
-use Componenta\Image\ImageCompressionOptions;
+use Componenta\Image\Compressor\Codec\GdJpegCompressor;
+use Componenta\Image\Compressor\Codec\GdPngCompressor;
+use Componenta\Image\Compressor\Codec\GdWebPCompressor;
+use Componenta\Image\Compressor\Codec\GdAvifCompressor;
+use Componenta\Image\Compressor\ImageCompressor;
+use Componenta\Image\Compressor\ImageCompressionOptions;
 
 if (($argv[1] ?? '') === 'fixture') {
     [, , $path, $format, $width, $height] = $argv;
@@ -62,7 +62,14 @@ if (($argv[1] ?? '') !== 'run' || count($argv) !== 6) {
 [, , $autoload, $path, $target, $version] = $argv;
 require $autoload;
 
-$file = (new ReflectionClass(ImageCompressor::class))->getFileName();
+$current = class_exists(ImageCompressor::class);
+$serviceClass = $current ? ImageCompressor::class : \Componenta\Image\ImageCompressor::class;
+$optionsClass = $current ? ImageCompressionOptions::class : \Componenta\Image\ImageCompressionOptions::class;
+$jpegClass = $current ? GdJpegCompressor::class : \Componenta\Image\GdJpegCompressor::class;
+$pngClass = $current ? GdPngCompressor::class : \Componenta\Image\GdPngCompressor::class;
+$webpClass = $current ? GdWebPCompressor::class : \Componenta\Image\GdWebPCompressor::class;
+$avifClass = $current ? GdAvifCompressor::class : \Componenta\Image\GdAvifCompressor::class;
+$file = (new ReflectionClass($serviceClass))->getFileName();
 $baseline = is_string($file) && str_contains($file, '/.benchmark-baseline/');
 $actualVersion = match (true) {
     $baseline => 'v1',
@@ -77,17 +84,17 @@ $source = file_get_contents($path);
 if ($source === false) {
     throw new RuntimeException('Unable to read fixture.');
 }
-$service = new ImageCompressor(new FinfoDetector(), [
-    new GdJpegCompressor(), new GdPngCompressor(), new GdWebPCompressor(), new GdAvifCompressor(),
+$service = new $serviceClass(new FinfoDetector(), [
+    new $jpegClass(), new $pngClass(), new $webpClass(), new $avifClass(),
 ]);
 $started = hrtime(true);
 if ($baseline) {
     $quality = $target === 'png' ? 33 : 80;
-    $result = $service->compress($source, new ImageCompressionOptions(quality: $quality));
+    $result = $service->compress($source, new $optionsClass(quality: $quality));
 } else {
     $options = $target === 'png'
-        ? new ImageCompressionOptions(compressionLevel: 6)
-        : new ImageCompressionOptions(quality: 80);
+        ? new $optionsClass(compressionLevel: 6)
+        : new $optionsClass(quality: 80);
     $result = $service->compress($source, $options);
 }
 $elapsed = (hrtime(true) - $started) / 1e6;

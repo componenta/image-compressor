@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image\Tests;
+namespace Componenta\Image\Compressor\Tests;
 
-use Componenta\Image\GdJpegCompressor;
-use Componenta\Image\CompressionException;
+use Componenta\Image\Compressor\Codec\GdJpegCompressor;
+use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\Internal\EncodedOutput;
 use PHPUnit\Framework\TestCase;
 

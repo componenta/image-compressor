@@ -2,16 +2,16 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image\Factory;
+namespace Componenta\Image\Compressor\Factory;
 
 use Componenta\Detector\FinfoDetector;
 use Componenta\Detector\MimeTypeDetectorInterface;
-use Componenta\Image\GdJpegCompressor;
-use Componenta\Image\GdPngCompressor;
-use Componenta\Image\GdWebPCompressor;
-use Componenta\Image\GdAvifCompressor;
-use Componenta\Image\ImageCompressor;
-use Componenta\Image\ImageCompressionLimits;
+use Componenta\Image\Compressor\Codec\GdJpegCompressor;
+use Componenta\Image\Compressor\Codec\GdPngCompressor;
+use Componenta\Image\Compressor\Codec\GdWebPCompressor;
+use Componenta\Image\Compressor\Codec\GdAvifCompressor;
+use Componenta\Image\Compressor\ImageCompressor;
+use Componenta\Image\Compressor\ImageCompressionLimits;
 use Psr\Container\ContainerInterface;
 
 final readonly class ImageCompressorFactory

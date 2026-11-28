@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image\Tests;
+namespace Componenta\Image\Compressor\Tests;
 
 use Componenta\Detector\FinfoDetector;
-use Componenta\Image\GdAvifCompressor;
-use Componenta\Image\GdJpegCompressor;
-use Componenta\Image\GdPngCompressor;
-use Componenta\Image\GdWebPCompressor;
-use Componenta\Image\ImageCompressionOptions;
+use Componenta\Image\Compressor\Codec\GdAvifCompressor;
+use Componenta\Image\Compressor\Codec\GdJpegCompressor;
+use Componenta\Image\Compressor\Codec\GdPngCompressor;
+use Componenta\Image\Compressor\Codec\GdWebPCompressor;
+use Componenta\Image\Compressor\ImageCompressionOptions;
 use PHPUnit\Framework\TestCase;
 
 final class GdImageCompressorTest extends TestCase

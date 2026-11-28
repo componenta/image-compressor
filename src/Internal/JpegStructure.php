@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Componenta\Image\Compressor\Internal;
 
-use Componenta\Image\CompressionException;
+use Componenta\Image\Compressor\Exception\CompressionException;
 
 /** @internal */
 final class JpegStructure
@@ -14,6 +14,7 @@ final class JpegStructure
      * payloads (including EXIF thumbnails) may contain arbitrary marker bytes.
      * This is a structural check, not a full entropy/metadata validator.
      */
+    /** @throws CompressionException */
     public static function assertComplete(string $raw): void
     {
         $size = strlen($raw);

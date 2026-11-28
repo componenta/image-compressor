@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace Componenta\Image\Compressor\Internal;
 
-use Componenta\Image\CompressionException;
+use Componenta\Image\Compressor\Exception\CompressionException;
 
 /** Bounded still-image RIFF framing check (RFC 9649, sections 2.3–2.7), not a bitstream validator. @internal */
 final class WebpStructure
 {
+    /** @throws CompressionException */
     public static function assertStatic(string $raw): void
     {
         $size = strlen($raw);

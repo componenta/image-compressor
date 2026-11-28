@@ -14,16 +14,18 @@ composer require componenta/image-compressor
 
 Документация для версии 2.x. [Переход с предыдущей версии](UPGRADE.md).
 
+Публичные классы находятся в `Componenta\Image\Compressor`; обработчики — в `Componenta\Image\Compressor\Codec`, контракты — в `Componenta\Image\Compressor\Contract`, исключения — в `Componenta\Image\Compressor\Exception`. Фабрики находятся в `Componenta\Image\Compressor\Factory`.
+
 ## Быстрый старт
 
 ```php
 use Componenta\Detector\FinfoDetector;
-use Componenta\Image\GdAvifCompressor;
-use Componenta\Image\GdJpegCompressor;
-use Componenta\Image\GdPngCompressor;
-use Componenta\Image\GdWebPCompressor;
-use Componenta\Image\ImageCompressor;
-use Componenta\Image\ImageCompressionOptions;
+use Componenta\Image\Compressor\Codec\GdAvifCompressor;
+use Componenta\Image\Compressor\Codec\GdJpegCompressor;
+use Componenta\Image\Compressor\Codec\GdPngCompressor;
+use Componenta\Image\Compressor\Codec\GdWebPCompressor;
+use Componenta\Image\Compressor\ImageCompressor;
+use Componenta\Image\Compressor\ImageCompressionOptions;
 
 $compressor = new ImageCompressor(new FinfoDetector(), [
     new GdJpegCompressor(),
@@ -171,8 +173,8 @@ $compressor = new ImageCompressor(
 `CompressionConfigurationException` реализует `CompressionExceptionInterface` и наследует `InvalidArgumentException`. `CompressionStreamPositionRestoreExceptionInterface` наследует `CompressionStreamExceptionInterface`: позиция потока не гарантирована, исходная ошибка чтения доступна в `readFailure`, ошибка восстановления — через `getPrevious()`. В отличие от обычных ошибок чтения, эта ошибка не подавляется методом `canCompress()`.
 
 ```php
-use Componenta\Image\CompressionExceptionInterface;
-use Componenta\Image\CompressionFileExceptionInterface;
+use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
+use Componenta\Image\Compressor\Exception\CompressionFileExceptionInterface;
 
 try {
     $image = $compressor->compressFile('photo.jpg');
@@ -218,7 +220,7 @@ interface ImageCompressorInterface
 
 ## Интеграция с контейнером зависимостей
 
-Поставщик конфигурации `Componenta\Image\ImageCompressorConfigProvider` регистрирует `ImageCompressor` и четыре встроенных обработчика. После загрузки конфигурации получите сервис из контейнера PSR-11:
+Поставщик конфигурации `Componenta\Image\Compressor\ImageCompressorConfigProvider` регистрирует `ImageCompressor` и четыре встроенных обработчика. После загрузки конфигурации получите сервис из контейнера PSR-11:
 
 ```php
 $compressor = $container->get(ImageCompressor::class);

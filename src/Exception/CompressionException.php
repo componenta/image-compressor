@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image;
+namespace Componenta\Image\Compressor\Exception;
 
 class CompressionException extends \RuntimeException implements CompressionExceptionInterface
 {

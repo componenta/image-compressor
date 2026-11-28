@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Componenta\Image\GdPngCompressor;
-use Componenta\Image\ImageCompressionOptions;
+use Componenta\Image\Compressor\Codec\GdPngCompressor;
+use Componenta\Image\Compressor\ImageCompressionOptions;
 use Componenta\Image\Compressor\Internal\EncodedOutput;
 
 test('opaque RGB PNG retains RGB representation and exact pixels on repeated compression', function (bool $interlaced, int $level): void {

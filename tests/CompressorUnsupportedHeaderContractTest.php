@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Componenta\Image\CompressionException;
-use Componenta\Image\GdPngCompressor;
+use Componenta\Image\Compressor\Exception\CompressionException;
+use Componenta\Image\Compressor\Codec\GdPngCompressor;
 
 test('direct codecs reject unsupported compressed formats before native header parsing', function (): void {
     // Small valid SWF header plus compressed padding. The fixture is generated

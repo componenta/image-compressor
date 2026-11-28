@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-use Componenta\Image\GdPngCompressor;
-use Componenta\Image\ImageCompressionLimits;
-use Componenta\Image\CompressionException;
+use Componenta\Image\Compressor\Codec\GdPngCompressor;
+use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\Internal\EncodedOutput;
 
 test('output capture retains exactly the configured limit without forwarding bytes', function (): void {

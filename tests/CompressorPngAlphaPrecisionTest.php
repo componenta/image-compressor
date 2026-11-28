@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Componenta\Image\GdPngCompressor;
-use Componenta\Image\ImageCompressionOptions;
+use Componenta\Image\Compressor\Codec\GdPngCompressor;
+use Componenta\Image\Compressor\ImageCompressionOptions;
 
 function independentAlphaPngChunk(string $type, string $data): string
 {

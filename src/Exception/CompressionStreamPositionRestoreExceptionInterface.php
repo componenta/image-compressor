@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image;
+namespace Componenta\Image\Compressor\Exception;
 
 /** A stream position could not be restored; the caller must not reuse it blindly. */
 interface CompressionStreamPositionRestoreExceptionInterface extends CompressionStreamExceptionInterface

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-use Componenta\Image\CompressionException;
-use Componenta\Image\GdPngCompressor;
-use Componenta\Image\GdJpegCompressor;
-use Componenta\Image\GdAvifCompressor;
-use Componenta\Image\ImageCompressionLimits;
+use Componenta\Image\Compressor\Exception\CompressionException;
+use Componenta\Image\Compressor\Codec\GdPngCompressor;
+use Componenta\Image\Compressor\Codec\GdJpegCompressor;
+use Componenta\Image\Compressor\Codec\GdAvifCompressor;
+use Componenta\Image\Compressor\ImageCompressionLimits;
 use Componenta\Image\Compressor\Internal\EncodedOutput;
 use GuzzleHttp\Psr7\Utils;
 
