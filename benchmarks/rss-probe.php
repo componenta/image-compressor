@@ -112,4 +112,5 @@ echo json_encode([
     'peak_rss_kib' => $usage['ru_maxrss'],
     'php_peak_bytes' => memory_get_peak_usage(true),
     'output_bytes' => $result->size,
+    'output_sha256' => hash('sha256', $result->content),
 ], JSON_THROW_ON_ERROR), PHP_EOL;

@@ -1,0 +1,107 @@
+name: Compare GD package extraction
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['refactor/image-processing-v2']
+    paths:
+      - '.github/workflows/extraction-compare.yml'
+      - 'benchmarks/**'
+      - 'src/**'
+      - 'composer.json'
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          ref: e9fd3f05717bb04f45bf87f4cfc5fb9e455c90f0
+          path: .regression-baseline
+      - uses: actions/checkout@v7
+        with:
+          repository: componenta/image-processing
+          ref: 52dc1c97edaf50900411afd5a02d38e915a75e46
+          path: .comparison-before-core
+      - uses: actions/checkout@v7
+        with:
+          repository: componenta/image-processing
+          ref: 143c4936d66c2e3100f736a6b131fe8574cfd4c9
+          path: .comparison-after-core
+      - uses: actions/checkout@v7
+        with:
+          repository: componenta/gd-image-processor
+          ref: 61a1eb978a5573e899d199988cd10fbf6b3ed0d2
+          path: .comparison-gd
+      - uses: actions/checkout@v7
+        with:
+          repository: componenta/file-reader
+          ref: 0d1f6f2144717777f4af181ed81e758fc0acf3ff
+          path: .comparison-file-reader
+      - uses: actions/checkout@v7
+        with:
+          repository: componenta/stream-reader
+          ref: a1ec0bc9cba4afdee9ad0592f5e663b399846736
+          path: .comparison-stream-reader
+      - uses: actions/checkout@v7
+        with:
+          repository: componenta/mimetype-detector
+          ref: c1ccadf2d665a1cdead7d8c77e7cc6364e25b8be
+          path: .comparison-detector
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: gd, exif
+          coverage: none
+          tools: composer:v2
+      - run: php benchmarks/prepare-extraction.php
+      - run: composer install --no-dev --no-interaction --prefer-dist
+      - run: composer install --working-dir=.regression-baseline --no-dev --no-interaction --prefer-dist
+      - name: Verify installed package layout
+        run: |
+          php -r 'require "vendor/autoload.php"; if (!class_exists("Componenta\\Image\\Gd\\GdProcessor") || class_exists("Componenta\\Image\\Processing\\GdProcessor")) { exit(1); }'
+          php -r 'require ".regression-baseline/vendor/autoload.php"; if (!class_exists("Componenta\\Image\\Processing\\GdProcessor") || class_exists("Componenta\\Image\\Gd\\GdProcessor")) { exit(1); }'
+      - name: Compare exact pre-extraction revision with current package layout
+        run: |
+          set -euo pipefail
+          fixtures="$RUNNER_TEMP/extraction-fixtures"
+          mkdir -p "$fixtures"
+          php benchmarks/rss-probe.php fixture "$fixtures/jpeg-12mp" jpeg 4000 3000
+          php benchmarks/rss-probe.php fixture "$fixtures/jpeg-exif-12mp" jpeg-exif 4000 3000
+          php benchmarks/rss-probe.php fixture "$fixtures/png-12mp" png 4000 3000
+          php benchmarks/rss-probe.php fixture "$fixtures/webp-4mp" webp 2000 2000
+          php benchmarks/rss-probe.php fixture "$fixtures/avif-4mp" avif 2000 2000
+          cases="jpeg-12mp:jpeg jpeg-exif-12mp:jpeg png-12mp:png webp-4mp:webp avif-4mp:avif"
+          measure() {
+            local log="$1" case fixture target attempt
+            : > "$log"
+            for case in $cases; do
+              fixture="${case%:*}"
+              target="${case#*:}"
+              for attempt in 1 2 3; do
+                if [ "$attempt" = 2 ]; then
+                  php benchmarks/rss-probe.php run vendor/autoload.php "$fixtures/$fixture" "$target" v2 | tee -a "$log"
+                  php benchmarks/rss-probe.php run .regression-baseline/vendor/autoload.php "$fixtures/$fixture" "$target" reference | tee -a "$log"
+                else
+                  php benchmarks/rss-probe.php run .regression-baseline/vendor/autoload.php "$fixtures/$fixture" "$target" reference | tee -a "$log"
+                  php benchmarks/rss-probe.php run vendor/autoload.php "$fixtures/$fixture" "$target" v2 | tee -a "$log"
+                fi
+              done
+            done
+          }
+          log="$RUNNER_TEMP/extraction.jsonl"
+          measure "$log"
+          if php benchmarks/check-extraction.php "$log" $cases; then
+            exit 0
+          else
+            status=$?
+            if [ "$status" -ne 1 ]; then exit "$status"; fi
+          fi
+          echo "Potential regression; repeat independent measurements."
+          measure "$log"
+          php benchmarks/check-extraction.php "$log" $cases
