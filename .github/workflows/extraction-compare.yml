@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: componenta/gd-image-processor
-          ref: c612490a9f96f6acaadb91a108f4357f477b27db
+          ref: 2ac48c18aa1db164088569da4718f00996036868
           path: .comparison-gd
       - uses: actions/checkout@v7
         with:
