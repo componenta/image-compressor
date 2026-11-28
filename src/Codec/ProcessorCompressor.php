@@ -53,7 +53,7 @@ final readonly class ProcessorCompressor implements ImageCompressorInterface
             $processing = new ImageProcessingOptions($options->encodingOptions, $processing->allowedSourceMimeTypes);
         }
         return new CompressedImage(
-            $this->adapter->process($source, $processing, $this->limits, $options?->onlyIfSmaller ?? false),
+            $this->adapter->process($source, $processing, $this->limits, $options->onlyIfSmaller ?? false),
             $processing->targetMimeType,
             $this->extension,
         );
