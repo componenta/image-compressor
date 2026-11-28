@@ -42,6 +42,7 @@ jobs:
       - run: composer install --working-dir=.benchmark-baseline --no-interaction --prefer-dist --no-dev
       - run: composer install --working-dir=.regression-baseline --no-interaction --prefer-dist --no-dev
       - name: Compare peak RSS on separate PHP processes
+        id: rss-gate
         run: |
           set -euo pipefail
           fixtures="$RUNNER_TEMP/image-fixtures"
@@ -92,3 +93,22 @@ jobs:
           echo "Potential regression; repeat independent measurements before failing."
           measure "$log"
           php benchmarks/check-rss.php "$log" $cases
+
+      - name: Diagnose JPEG timing differences without changing regression thresholds
+        if: failure() && steps.rss-gate.conclusion == 'failure'
+        run: |
+          set -euo pipefail
+          fixtures="$RUNNER_TEMP/image-fixtures"
+          for fixture in jpeg-12mp jpeg-exif-12mp; do
+            for mode in detect codec service native; do
+              for attempt in 1 2 3; do
+                if [ "$attempt" = 2 ]; then
+                  php benchmarks/jpeg-profile.php vendor/autoload.php "$fixtures/$fixture" v2 "$mode"
+                  php benchmarks/jpeg-profile.php .regression-baseline/vendor/autoload.php "$fixtures/$fixture" reference "$mode"
+                else
+                  php benchmarks/jpeg-profile.php .regression-baseline/vendor/autoload.php "$fixtures/$fixture" reference "$mode"
+                  php benchmarks/jpeg-profile.php vendor/autoload.php "$fixtures/$fixture" v2 "$mode"
+                fi
+              done
+            done
+          done
