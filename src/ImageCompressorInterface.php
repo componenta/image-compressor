@@ -2,12 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Componenta\Image\Compressor\Contract;
+namespace Componenta\Image\Compressor;
 
-use Componenta\Image\Compressor\ImageCompressionOptions;
 use Componenta\Image\Compressor\Exception\CompressionStreamExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
-use Componenta\Image\Compressor\CompressedImage;
 use Psr\Http\Message\StreamInterface;
 
 interface ImageCompressorInterface

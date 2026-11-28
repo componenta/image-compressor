@@ -154,7 +154,7 @@ $image = $codec->compress($source);
 
 **Исключения:** `CompressionConfigurationException`.
 
-### [`ImageCompressorInterface`](src/Contract/ImageCompressorInterface.php)
+### [`ImageCompressorInterface`](src/ImageCompressorInterface.php)
 
 Контракт обработчика. Реализуйте его для добавления собственного формата или способа обработки.
 

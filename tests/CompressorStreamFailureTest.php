@@ -9,7 +9,7 @@ use Componenta\Image\Compressor\Exception\CompressionStreamExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionStreamPositionRestoreExceptionInterface;
 use Componenta\Image\Compressor\CompressedImage;
 use Componenta\Image\Compressor\ImageCompressor;
-use Componenta\Image\Compressor\Contract\ImageCompressorInterface;
+use Componenta\Image\Compressor\ImageCompressorInterface;
 use Psr\Http\Message\StreamInterface;
 
 test('a restoration failure is never hidden by the capability probe', function (bool $probe, bool $readFails): void {

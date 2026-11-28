@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Componenta\Image\Compressor\Codec;
 
-use Componenta\Image\Compressor\Contract\ImageCompressorInterface;
+use Componenta\Image\Compressor\ImageCompressorInterface;
 use Componenta\Image\Compressor\ImageCompressionOptions;
 use Componenta\Image\Compressor\ImageCompressionLimits;
 use Componenta\Image\Compressor\Exception\CompressionException;

@@ -154,7 +154,7 @@ Built-in codec constructor arguments:
 
 **Exceptions:** `CompressionConfigurationException`.
 
-### [`ImageCompressorInterface`](src/Contract/ImageCompressorInterface.php)
+### [`ImageCompressorInterface`](src/ImageCompressorInterface.php)
 
 Codec contract. Implement it to add a custom format or processing strategy.
 

@@ -17,7 +17,7 @@ use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 use Componenta\Image\Compressor\ImageCompressionLimits;
 use Componenta\Image\Compressor\ImageCompressionOptions;
 use Componenta\Image\Compressor\ImageCompressor;
-use Componenta\Image\Compressor\Contract\ImageCompressorInterface;
+use Componenta\Image\Compressor\ImageCompressorInterface;
 use Psr\Http\Message\StreamInterface;
 
 function compressorFileFixture(string $bytes): string

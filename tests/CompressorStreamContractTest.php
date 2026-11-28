@@ -9,7 +9,7 @@ use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\CompressedImage;
 use Componenta\Image\Compressor\ImageCompressor;
-use Componenta\Image\Compressor\Contract\ImageCompressorInterface;
+use Componenta\Image\Compressor\ImageCompressorInterface;
 use Componenta\Image\Compressor\ImageCompressionLimits;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\StreamInterface;

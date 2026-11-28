@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Componenta\Image\Compressor;
 
-use Componenta\Image\Compressor\Contract\ImageCompressorInterface;
 use Componenta\Image\Compressor\Exception\CompressionStreamPositionRestoreExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionStreamExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionFileExceptionInterface;
