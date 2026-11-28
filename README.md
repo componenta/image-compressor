@@ -80,7 +80,11 @@ public function addCompressor(ImageCompressorInterface $compressor): void;
 
 `addCompressor()` appends a codec. The first registered codec whose `supports()` returns `true` is selected.
 
-`canCompress()` checks routing and the input byte limit, not full image validity or successful processing.
+`canCompress()` is a preflight check, for example when enabling an operation in a user interface. It reads bytes or a stream, detects the MIME type, and checks whether a registered compressor supports the source. It returns `false` if no suitable codec is available, the source cannot be read or detected, or the input byte limit is exceeded. Non-seekable streams are not consumed. A positive result does not guarantee success: image dimensions, integrity, options and output limits are checked during processing.
+
+`supports()` is a codec-level check for a known source MIME type. For example, `$codec->supports('image/jpeg')` checks format support and required GD codec availability without reading image data. The orchestrator calls `supports()` itself when selecting a codec.
+
+Do not call `canCompress()` routinely before `compress()`; the operation performs its own checks. A preflight duplicates source reading and MIME detection.
 
 ### Direct codec use
 
@@ -93,7 +97,7 @@ if ($codec->supports('image/jpeg')) {
 }
 ```
 
-All built-in codecs implement `ImageCompressorInterface`. `supports(string $mimeType): bool` checks source MIME support and required GD codec availability. Set constructor defaults with `defaultQuality` for JPEG, WebP and AVIF or `defaultCompressionLevel` for PNG. All codecs accept `limits`.
+All built-in codecs implement `ImageCompressorInterface`. Set constructor defaults with `defaultQuality` for JPEG, WebP and AVIF or `defaultCompressionLevel` for PNG. All codecs accept `limits`.
 
 ### `ImageCompressionOptions`
 
