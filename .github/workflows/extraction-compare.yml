@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: componenta/gd-image-processor
-          ref: c947051350b6a3bd93aabb51cbf79d7ee6c009c4
+          ref: 8e534d3f4659138e305a804266e4f2389a067998
           path: .comparison-gd
       - uses: actions/checkout@v7
         with:
@@ -83,6 +83,7 @@ jobs:
           php benchmarks/rss-probe.php fixture "$fixtures/webp-4mp" webp 2000 2000
           php benchmarks/rss-probe.php fixture "$fixtures/avif-4mp" avif 2000 2000
           cases="jpeg-12mp:jpeg jpeg-exif-12mp:jpeg png-12mp:png webp-4mp:webp avif-4mp:avif"
+          source benchmarks/jpeg-cpu-affinity.sh
           measure() {
             local log="$1" case fixture target attempt
             : > "$log"
@@ -91,11 +92,11 @@ jobs:
               target="${case#*:}"
               for attempt in 1 2 3; do
                 if [ "$attempt" = 2 ]; then
-                  php benchmarks/rss-probe.php run vendor/autoload.php "$fixtures/$fixture" "$target" v2 | tee -a "$log"
-                  php benchmarks/rss-probe.php run .regression-baseline/vendor/autoload.php "$fixtures/$fixture" "$target" reference | tee -a "$log"
+                  benchmark_php "$target" benchmarks/rss-probe.php run vendor/autoload.php "$fixtures/$fixture" "$target" v2 | tee -a "$log"
+                  benchmark_php "$target" benchmarks/rss-probe.php run .regression-baseline/vendor/autoload.php "$fixtures/$fixture" "$target" reference | tee -a "$log"
                 else
-                  php benchmarks/rss-probe.php run .regression-baseline/vendor/autoload.php "$fixtures/$fixture" "$target" reference | tee -a "$log"
-                  php benchmarks/rss-probe.php run vendor/autoload.php "$fixtures/$fixture" "$target" v2 | tee -a "$log"
+                  benchmark_php "$target" benchmarks/rss-probe.php run .regression-baseline/vendor/autoload.php "$fixtures/$fixture" "$target" reference | tee -a "$log"
+                  benchmark_php "$target" benchmarks/rss-probe.php run vendor/autoload.php "$fixtures/$fixture" "$target" v2 | tee -a "$log"
                 fi
               done
             done

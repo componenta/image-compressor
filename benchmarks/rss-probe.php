@@ -104,6 +104,13 @@ $cpuMs = ($usage['ru_utime.tv_sec'] - $cpuStart['ru_utime.tv_sec']
     + $usage['ru_stime.tv_sec'] - $cpuStart['ru_stime.tv_sec']) * 1000.0
     + ($usage['ru_utime.tv_usec'] - $cpuStart['ru_utime.tv_usec']
     + $usage['ru_stime.tv_usec'] - $cpuStart['ru_stime.tv_usec']) / 1000.0;
+$affinity = null;
+if (is_readable('/proc/self/status')) {
+    $status = file_get_contents('/proc/self/status');
+    if (is_string($status) && preg_match('/^Cpus_allowed_list:\s*(.+)$/m', $status, $matches) === 1) {
+        $affinity = trim($matches[1]);
+    }
+}
 $output = getimagesizefromstring($result->content);
 $input = getimagesizefromstring($source);
 if ($input === false || $output === false || $output[0] !== $input[0]
@@ -115,6 +122,7 @@ echo json_encode([
     'case' => basename($path) . '->' . $target,
     'time_ms' => round($elapsed, 3),
     'cpu_ms' => round($cpuMs, 3),
+    'cpu_affinity' => $affinity,
     'peak_rss_kib' => $usage['ru_maxrss'],
     'php_peak_bytes' => memory_get_peak_usage(true),
     'output_bytes' => $result->size,
