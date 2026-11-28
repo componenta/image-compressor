@@ -94,6 +94,6 @@ test('stream capability probing converts a seekability failure into a negative r
     $stream->method('isSeekable')->willThrowException(new RuntimeException('seekability unavailable'));
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->never())->method('detectMimeType');
-    $service = new ImageCompressor($detector);
+    $service = new ImageCompressor($detector, [$this->createStub(ImageCompressorInterface::class)]);
     expect($service->canCompress($stream))->toBeFalse();
 });

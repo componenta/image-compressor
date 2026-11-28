@@ -10,6 +10,7 @@ use Componenta\Image\Compressor\Exception\CompressionFileExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Detector\DetectorException;
+use Componenta\Detector\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Compressor\Internal\FileReader;
 use Componenta\Image\Compressor\Internal\MimeAliases;
@@ -40,9 +41,25 @@ final class ImageCompressor
         $this->compressors[] = $compressor;
     }
 
+    /** Check a source MIME type without reading image data. */
+    public function canCompressFormat(string $mimeType): bool
+    {
+        if ($this->compressors === [] || str_contains($mimeType, ';')) {
+            return false;
+        }
+
+        $mime = MimeType::tryCreate($mimeType);
+
+        return $mime !== null && $this->findCompressor($mime) !== null;
+    }
+
     /** @throws CompressionStreamPositionRestoreExceptionInterface */
     public function canCompress(string|StreamInterface $source): bool
     {
+        if ($this->compressors === []) {
+            return false;
+        }
+
         // A capability probe must not consume a one-shot stream.
         if ($source instanceof StreamInterface) {
             try {
@@ -55,19 +72,41 @@ final class ImageCompressor
         }
         try {
             $source = SourceReader::read($source, $this->limits->maxInputBytes);
-            $sourceMimeType = $this->detector->detectMimeType($source);
         } catch (CompressionStreamPositionRestoreExceptionInterface $error) {
             // A failed restoration is a broken ownership guarantee, not a negative capability.
             throw $error;
-        } catch (DetectorException|CompressionExceptionInterface|CompressionStreamExceptionInterface) {
+        } catch (CompressionExceptionInterface|CompressionStreamExceptionInterface) {
             return false;
         }
 
-        if ($sourceMimeType === null || !$sourceMimeType->isImage()) {
+        return $this->canCompressBytes($source);
+    }
+
+    /** Check a caller-authorized local file without compressing it. */
+    public function canCompressFile(string $path): bool
+    {
+        if ($this->compressors === []) {
             return false;
         }
 
-        return $this->findCompressor($sourceMimeType->value) instanceof ImageCompressorInterface;
+        try {
+            $source = FileReader::read($path, $this->limits->maxInputBytes);
+        } catch (CompressionFileExceptionInterface|CompressionException) {
+            return false;
+        }
+
+        return $this->canCompressBytes($source);
+    }
+
+    private function canCompressBytes(string $source): bool
+    {
+        try {
+            $mime = $this->detector->detectMimeType($source);
+        } catch (DetectorException) {
+            return false;
+        }
+
+        return $mime !== null && $this->findCompressor($mime) !== null;
     }
 
     /**
@@ -104,11 +143,7 @@ final class ImageCompressor
             throw CompressionException::undetectableSourceType();
         }
 
-        if (!$sourceMimeType->isImage()) {
-            throw CompressionException::unsupportedSourceType($sourceMimeType->value);
-        }
-
-        $compressor = $this->findCompressor($sourceMimeType->value);
+        $compressor = $this->findCompressor($sourceMimeType);
 
         if (!$compressor instanceof ImageCompressorInterface) {
             throw CompressionException::unsupportedSourceType($sourceMimeType->value);
@@ -129,10 +164,14 @@ final class ImageCompressor
         return $image;
     }
 
-    private function findCompressor(string $sourceMimeType): ?ImageCompressorInterface
+    private function findCompressor(MimeType $sourceMimeType): ?ImageCompressorInterface
     {
+        if (!$sourceMimeType->isImage()) {
+            return null;
+        }
+
         foreach ($this->compressors as $compressor) {
-            if ($compressor->supports($sourceMimeType)) {
+            if ($compressor->supports($sourceMimeType->value)) {
                 return $compressor;
             }
         }
