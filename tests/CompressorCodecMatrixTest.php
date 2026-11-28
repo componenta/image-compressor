@@ -11,7 +11,7 @@ use Componenta\Image\Compressor\ImageCompressor;
 use Componenta\Image\Compressor\ImageCompressionOptions;
 use Componenta\Image\Compressor\ImageCompressionLimits;
 use Componenta\Image\Compressor\Exception\CompressionException;
-use Componenta\Image\Compressor\Internal\EncodedOutput;
+use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 use GuzzleHttp\Psr7\Utils;
 
 function compressorCodecMatrixFixture(string $format): string
@@ -30,7 +30,7 @@ function compressorCodecMatrixFixture(string $format): string
     imagefilledrectangle($image, 16, 0, 31, 23, $middle);
     imagefilledrectangle($image, 32, 0, 47, 23, $right);
 
-    return EncodedOutput::capture(static fn(): bool => match ($format) {
+    return ImageFixtureEncoder::capture(static fn(): bool => match ($format) {
         'jpeg' => imagejpeg($image, null, 100),
         'png' => imagepng($image),
         'webp' => imagewebp($image, null, 100),
@@ -74,7 +74,7 @@ test('advertised format pairs handle both endpoints of their encoding options', 
         expect($native)->toBeInstanceOf(GdImage::class);
         imagealphablending($native, false);
         imagesavealpha($native, true);
-        $nativeBytes = EncodedOutput::capture(static fn(): bool => imageavif($native, null, 0, 10));
+        $nativeBytes = ImageFixtureEncoder::capture(static fn(): bool => imageavif($native, null, 0, 10));
         $nativeDecoded = imagecreatefromstring($nativeBytes);
         expect($nativeDecoded)->toBeInstanceOf(GdImage::class);
         $nativeAlpha = static fn(int $x): int => imagecolorsforindex($nativeDecoded, imagecolorat($nativeDecoded, $x, 12))['alpha'];

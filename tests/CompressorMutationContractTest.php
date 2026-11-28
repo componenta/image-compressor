@@ -8,7 +8,7 @@ use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 use Componenta\Image\Compressor\Codec\GdPngCompressor;
 use Componenta\Image\Compressor\Codec\GdWebPCompressor;
 use Componenta\Image\Compressor\ImageCompressionLimits;
-use Componenta\Image\Compressor\Internal\EncodedOutput;
+use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 use GuzzleHttp\Psr7\Utils;
 
 test('bounded deterministic mutations preserve process and stream ownership', function (string $from, string $to): void {
@@ -25,7 +25,7 @@ test('bounded deterministic mutations preserve process and stream ownership', fu
     $image = imagecreatetruecolor(32, 24);
     imagefilledrectangle($image, 0, 0, 15, 23, imagecolorallocate($image, 250, 30, 40));
     imagefilledrectangle($image, 16, 0, 31, 23, imagecolorallocate($image, 20, 70, 220));
-    $raw = EncodedOutput::capture(static fn(): bool => match ($from) {
+    $raw = ImageFixtureEncoder::capture(static fn(): bool => match ($from) {
         'jpeg' => imagejpeg($image, null, 90),
         'png' => imagepng($image, null, 6),
         'webp' => imagewebp($image, null, 90),

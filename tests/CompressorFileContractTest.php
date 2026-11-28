@@ -12,7 +12,7 @@ use Componenta\Image\Compressor\Exception\CompressionInvalidFileException;
 use Componenta\Image\Compressor\Exception\CompressionFileReadException;
 use Componenta\Image\Compressor\Exception\CompressionStreamExceptionInterface;
 use Componenta\Image\Compressor\CompressedImage;
-use Componenta\Image\Compressor\Internal\EncodedOutput;
+use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 use Componenta\Image\Compressor\ImageCompressionLimits;
 use Componenta\Image\Compressor\ImageCompressionOptions;
@@ -54,7 +54,7 @@ function expectCompressorDomainFailure(callable $operation, ?string $message = n
 test('file compression uses the same format detection, options and bytes as ordinary compression', function (): void {
     $image = imagecreatetruecolor(17, 13);
     imagefilledrectangle($image, 0, 0, 7, 12, imagecolorallocate($image, 80, 120, 200));
-    $source = EncodedOutput::capture(static fn(): bool => imagejpeg($image));
+    $source = ImageFixtureEncoder::capture(static fn(): bool => imagejpeg($image));
     $path = compressorFileFixture($source);
     try {
         $limits = new ImageCompressionLimits(maxInputBytes: strlen($source));
@@ -181,7 +181,7 @@ test('file compression accepts a symlink to a regular image and leaves the sourc
         $this->markTestSkipped('Symlinks are unavailable.');
     }
     $image = imagecreatetruecolor(3, 2);
-    $bytes = EncodedOutput::capture(static fn(): bool => imagejpeg($image));
+    $bytes = ImageFixtureEncoder::capture(static fn(): bool => imagejpeg($image));
     $path = compressorFileFixture($bytes);
     $link = $path . '.link';
     try {
@@ -201,7 +201,7 @@ test('file compression accepts a symlink to a regular image and leaves the sourc
 
 test('file compression enforces codec geometry and output limits', function (): void {
     $image = imagecreatetruecolor(3, 2);
-    $path = compressorFileFixture(EncodedOutput::capture(static fn(): bool => imagejpeg($image)));
+    $path = compressorFileFixture(ImageFixtureEncoder::capture(static fn(): bool => imagejpeg($image)));
     try {
         foreach ([new ImageCompressionLimits(maxPixels: 5), new ImageCompressionLimits(maxOutputBytes: 1)] as $limits) {
             $service = new ImageCompressor([new GdJpegCompressor(limits: $limits)], new FinfoDetector(), $limits);
@@ -244,7 +244,7 @@ test('an unreadable regular file has a file-read exception rather than a compres
 
 test('compressFile respects the onlyIfSmaller policy and does not overwrite the source', function (): void {
     $image = imagecreatetruecolor(8, 8);
-    $source = EncodedOutput::capture(static fn(): bool => imagejpeg($image, null, 10));
+    $source = ImageFixtureEncoder::capture(static fn(): bool => imagejpeg($image, null, 10));
     $path = compressorFileFixture($source);
     try {
         $service = new ImageCompressor([new GdJpegCompressor()], new FinfoDetector());

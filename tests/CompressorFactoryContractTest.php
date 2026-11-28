@@ -13,7 +13,7 @@ use Componenta\Image\Compressor\ImageCompressionLimits;
 use Componenta\Image\Compressor\ImageCompressor;
 use Componenta\Image\Compressor\ImageCompressorConfigProvider;
 use Componenta\Image\Compressor\Exception\CompressionException;
-use Componenta\Image\Compressor\Internal\EncodedOutput;
+use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 use Componenta\Config\ConfigKey;
 use Psr\Container\ContainerInterface;
 
@@ -35,7 +35,7 @@ test('each codec factory registers correctly and validates configured limits', f
     expect($instance)->toBeInstanceOf($codec);
     if ($instance->supports($mime)) {
         $image = imagecreatetruecolor(3, 2);
-        $source = EncodedOutput::capture(static fn(): bool => match ($mime) {
+        $source = ImageFixtureEncoder::capture(static fn(): bool => match ($mime) {
             'image/avif' => imageavif($image),
             'image/jpeg' => imagejpeg($image),
             'image/png' => imagepng($image),

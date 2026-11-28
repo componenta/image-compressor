@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 use Componenta\Image\Compressor\Codec\GdPngCompressor;
-use Componenta\Image\Compressor\Internal\EncodedOutput;
+use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 
 function compressorContainerFixture(string $format, bool $progressive = false): string
 {
@@ -16,7 +16,7 @@ function compressorContainerFixture(string $format, bool $progressive = false): 
         imageinterlace($image, true);
     }
 
-    return EncodedOutput::capture(static fn(): bool => match ($format) {
+    return ImageFixtureEncoder::capture(static fn(): bool => match ($format) {
         'jpeg' => imagejpeg($image, null, 90),
         'png' => imagepng($image, null, 6),
     });

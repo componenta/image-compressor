@@ -10,7 +10,7 @@ use Componenta\Image\Compressor\Codec\GdWebPCompressor;
 use Componenta\Image\Compressor\Codec\GdAvifCompressor;
 use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\Factory\ImageCompressorFactory;
-use Componenta\Image\Compressor\Internal\EncodedOutput;
+use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 use Componenta\Image\Compressor\ImageCompressionLimits;
 use Componenta\Image\Compressor\ImageCompressor;
 use Componenta\Image\Compressor\ImageCompressorInterface;
@@ -24,7 +24,7 @@ use Componenta\Config\Environment;
 
 test('empty construction uses no registered codecs and positional codecs use the default detector', function (): void {
     $image = imagecreatetruecolor(8, 8);
-    $source = EncodedOutput::capture(static fn(): bool => imagejpeg($image));
+    $source = ImageFixtureEncoder::capture(static fn(): bool => imagejpeg($image));
     $empty = new ImageCompressor();
     expect($empty->canCompress($source))->toBeFalse();
     $service = new ImageCompressor([new GdJpegCompressor()]);
@@ -54,7 +54,7 @@ test('default factory registers exactly the available built-in codecs and matche
 
 test('static factory forwards the supplied detector and shared limits', function (): void {
     $image = imagecreatetruecolor(3, 2);
-    $source = EncodedOutput::capture(static fn(): bool => imagejpeg($image));
+    $source = ImageFixtureEncoder::capture(static fn(): bool => imagejpeg($image));
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->exactly(2))->method('detectMimeType')->with($source)->willReturn(new MimeType('image/jpeg'));
     $limits = new ImageCompressionLimits(maxPixels: 5);

@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Componenta\Image\Compressor\Codec\GdPngCompressor;
-use Componenta\Image\Compressor\Internal\EncodedOutput;
+use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 
 function compressorTransparencyFixture(string $kind): string
 {
@@ -27,7 +27,7 @@ function compressorTransparencyFixture(string $kind): string
     imagefilledrectangle($image, 0, 0, 7, 7, $transparent);
     imagefilledrectangle($image, 8, 0, 15, 7, $middle);
     imagefilledrectangle($image, 16, 0, 23, 7, $opaque);
-    return EncodedOutput::capture(static fn(): bool => imagepng($image));
+    return ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));
 }
 
 function compressorPixelAlpha(GdImage $image, int $x): int

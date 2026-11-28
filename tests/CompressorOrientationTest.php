@@ -6,7 +6,7 @@ namespace Componenta\Image\Compressor\Tests;
 
 use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 use Componenta\Image\Compressor\Exception\CompressionException;
-use Componenta\Image\Compressor\Internal\EncodedOutput;
+use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 use PHPUnit\Framework\TestCase;
 
 final class CompressorOrientationTest extends TestCase
@@ -15,7 +15,7 @@ final class CompressorOrientationTest extends TestCase
     {
         $source = imagecreatetruecolor(3, 2);
         self::assertInstanceOf(\GdImage::class, $source);
-        $jpeg = EncodedOutput::capture(static fn(): bool => imagejpeg($source));
+        $jpeg = ImageFixtureEncoder::capture(static fn(): bool => imagejpeg($source));
         // EXIF IFD0, little endian, one SHORT entry with Orientation = 6.
         $exif = hex2bin('45786966000049492a0008000000010012010300010000000600000000000000');
         self::assertIsString($exif);

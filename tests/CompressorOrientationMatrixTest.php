@@ -6,7 +6,7 @@ use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 use Componenta\Image\Compressor\ImageCompressionOptions;
 use Componenta\Image\Compressor\ImageCompressionLimits;
 use Componenta\Image\Compressor\Exception\CompressionException;
-use Componenta\Image\Compressor\Internal\EncodedOutput;
+use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 
 function compressorOrientationFixture(int $orientation, bool $littleEndian): string
 {
@@ -17,7 +17,7 @@ function compressorOrientationFixture(int $orientation, bool $littleEndian): str
         $y = intdiv($index, 2) * 12;
         imagefilledrectangle($image, $x, $y, $x + 19, $y + 11, imagecolorallocate($image, $r, $g, $b));
     }
-    $jpeg = EncodedOutput::capture(static fn(): bool => imagejpeg($image, null, 100));
+    $jpeg = ImageFixtureEncoder::capture(static fn(): bool => imagejpeg($image, null, 100));
     $exif = $littleEndian
         ? "Exif\0\0II" . pack('vVvvvVv', 42, 8, 1, 0x112, 3, 1, $orientation) . "\0\0" . pack('V', 0)
         : "Exif\0\0MM" . pack('nNnnnNn', 42, 8, 1, 0x112, 3, 1, $orientation) . "\0\0" . pack('N', 0);

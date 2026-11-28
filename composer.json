@@ -28,8 +28,7 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Componenta\\Image\\Compressor\\Tests\\": "tests/",
-            "Componenta\\Image\\Compressor\\Internal\\": "tests/Support/Internal/"
+            "Componenta\\Image\\Compressor\\Tests\\": "tests/"
         }
     },
     "scripts": {

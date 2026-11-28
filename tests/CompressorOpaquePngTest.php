@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Componenta\Image\Compressor\Codec\GdPngCompressor;
 use Componenta\Image\Compressor\ImageCompressionOptions;
-use Componenta\Image\Compressor\Internal\EncodedOutput;
+use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 
 test('opaque RGB PNG retains RGB representation and exact pixels on repeated compression', function (bool $interlaced, int $level): void {
     $image = imagecreatetruecolor(37, 23);
@@ -17,7 +17,7 @@ test('opaque RGB PNG retains RGB representation and exact pixels on repeated com
             ));
         }
     }
-    $source = EncodedOutput::capture(static fn(): bool => imagepng($image, null, 6));
+    $source = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image, null, 6));
     expect(ord($source[25]))->toBe(2);
     $codec = new GdPngCompressor();
     $options = new ImageCompressionOptions(compressionLevel: $level);
@@ -50,7 +50,7 @@ test('preserves RGB color keys and RGBA samples without adding or dropping alpha
     imagefilledrectangle($image, 0, 0, 1, 3, $transparent);
     imagefilledrectangle($image, 2, 0, 4, 3, $partial);
     imagefilledrectangle($image, 5, 0, 7, 3, $opaque);
-    $source = EncodedOutput::capture(static fn(): bool => imagepng($image, null, 6));
+    $source = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image, null, 6));
     $result = (new GdPngCompressor())->compress($source, new ImageCompressionOptions(compressionLevel: $level));
     expect(ord($result->content[25]))->toBe($withAlpha ? 6 : 2);
     $decoded = imagecreatefromstring($result->content);

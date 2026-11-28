@@ -8,7 +8,7 @@ use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\ImageCompressionLimits;
 use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 use Componenta\Image\Compressor\Codec\GdPngCompressor;
-use Componenta\Image\Compressor\Internal\EncodedOutput;
+use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 use PHPUnit\Framework\TestCase;
 
 final class CompressorGdSafetyTest extends TestCase
@@ -47,16 +47,21 @@ final class CompressorGdSafetyTest extends TestCase
 
     public function testCodecFailureDoesNotLeakOutputBuffer(): void
     {
-        $level = ob_get_level();
+        $raw = $this->png();
+        ob_start();
         try {
-            EncodedOutput::capture(static function (): bool {
-                echo 'partial';
-                throw new \RuntimeException('encoding failed');
-            });
-            self::fail('Expected encoding failure.');
-        } catch (\RuntimeException $error) {
-            self::assertSame('encoding failed', $error->getMessage());
-            self::assertSame($level, ob_get_level());
+            echo 'caller';
+            $level = ob_get_level();
+            try {
+                (new GdPngCompressor(limits: new ImageCompressionLimits(maxOutputBytes: 1)))->compress($raw);
+                self::fail('Expected encoding failure.');
+            } catch (CompressionException $error) {
+                self::assertStringContainsString('output byte limit', $error->getMessage());
+                self::assertSame($level, ob_get_level());
+                self::assertSame('caller', ob_get_contents());
+            }
+        } finally {
+            ob_end_clean();
         }
     }
 
@@ -65,6 +70,6 @@ final class CompressorGdSafetyTest extends TestCase
         $image = imagecreatetruecolor(2, 2);
         self::assertInstanceOf(\GdImage::class, $image);
 
-        return EncodedOutput::capture(static fn(): bool => imagepng($image));
+        return ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));
     }
 }

@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-use Componenta\Image\Compressor\Internal\EncodedOutput;
+use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 
 test('shared native capability failures are translated at the public compress boundary', function (): void {
     if (!function_exists('proc_open')) {
         $this->markTestSkipped('Process creation is unavailable.');
     }
     $image = imagecreatetruecolor(12, 8);
-    $raw = EncodedOutput::capture(static fn(): bool => imagepng($image));
+    $raw = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));
     $process = proc_open([
         PHP_BINARY, '-d', 'disable_functions=getimagesizefromstring',
         __DIR__ . '/fixtures/shared-native-capability.php', base64_encode($raw),
