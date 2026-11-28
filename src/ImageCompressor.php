@@ -17,7 +17,7 @@ use Componenta\Detector\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Compressor\Internal\DefaultCodecs;
 use Componenta\Image\Compressor\Internal\FileReader;
-use Componenta\Image\Compressor\Internal\MimeAliases;
+use Componenta\Image\Processing\MimeTypeAliases as MimeAliases;
 use Componenta\Image\Compressor\Internal\SourceReader;
 use Psr\Http\Message\StreamInterface;
 
