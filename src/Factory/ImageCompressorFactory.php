@@ -12,10 +12,12 @@ use Componenta\Image\Compressor\Codec\GdWebPCompressor;
 use Componenta\Image\Compressor\Codec\GdAvifCompressor;
 use Componenta\Image\Compressor\ImageCompressor;
 use Componenta\Image\Compressor\ImageCompressionLimits;
+use Psr\Container\ContainerExceptionInterface;
 use Psr\Container\ContainerInterface;
 
 final readonly class ImageCompressorFactory
 {
+    /** @throws ContainerExceptionInterface */
     public function __invoke(ContainerInterface $container): ImageCompressor
     {
         $detector = $container->has(MimeTypeDetectorInterface::class)

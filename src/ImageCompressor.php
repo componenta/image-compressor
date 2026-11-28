@@ -92,6 +92,7 @@ final class ImageCompressor
         return $this->compressBytes(FileReader::read($path, $this->limits->maxInputBytes), $options);
     }
 
+    /** @throws CompressionExceptionInterface */
     private function compressBytes(string $source, ?ImageCompressionOptions $options): CompressedImage
     {
         try {

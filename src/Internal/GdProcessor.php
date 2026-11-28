@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Componenta\Image\Compressor\Internal;
 
 use Componenta\Image\Compressor\Exception\CompressionException;
+use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
+use Componenta\Image\Compressor\Exception\CompressionStreamExceptionInterface;
 use Componenta\Image\Compressor\ImageCompressionLimits;
 use GdImage;
 use Psr\Http\Message\StreamInterface;
@@ -29,7 +31,11 @@ final class GdProcessor
             });
     }
 
-    /** @param list<string> $allowed */
+    /**
+     * @param list<string> $allowed
+     * @throws CompressionExceptionInterface
+     * @throws CompressionStreamExceptionInterface
+     */
     public static function process(
         string|StreamInterface $source,
         array $allowed,
@@ -189,6 +195,7 @@ final class GdProcessor
         return $flag !== 0 && (imagetypes() & $flag) !== 0;
     }
 
+    /** @throws CompressionException */
     private static function orientJpeg(GdImage $image, int $orientation): GdImage
     {
         if (in_array($orientation, [2, 5, 7], true)) {
@@ -213,6 +220,7 @@ final class GdProcessor
         return $rotated;
     }
 
+    /** @throws CompressionException */
     private static function expandColorKey(GdImage $source): GdImage
     {
         $width = imagesx($source);
@@ -232,6 +240,7 @@ final class GdProcessor
         return $canvas;
     }
 
+    /** @throws CompressionException */
     private static function preparePng(GdImage $image, bool $rgbSource): void
     {
         $key = imagecolortransparent($image);
@@ -262,13 +271,17 @@ final class GdProcessor
         }
     }
 
+    /** @throws CompressionException */
     private static function preserveAlpha(GdImage $image): void
     {
         self::requireSuccess(static fn() => imagealphablending($image, false), 'Failed to configure alpha blending.');
         self::requireSuccess(static fn() => imagesavealpha($image, true), 'Failed to preserve alpha channel.');
     }
 
-    /** @param callable(): bool $operation */
+    /**
+     * @param callable(): bool $operation
+     * @throws CompressionException
+     */
     private static function requireSuccess(callable $operation, string $message): void
     {
         // PHP 8.5 narrows several GD return types to true; PHP 8.4 also needs false handling.
@@ -277,6 +290,7 @@ final class GdProcessor
         }
     }
 
+    /** @throws CompressionException */
     private static function assertStatic(string $raw, string $mime): void
     {
         if ($mime === 'image/png') {
@@ -309,6 +323,7 @@ final class GdProcessor
      * @template T
      * @param callable(): T $operation
      * @return T
+     * @throws CompressionException If GD reports a warning or an error.
      */
     private static function native(callable $operation): mixed
     {
