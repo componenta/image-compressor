@@ -123,13 +123,15 @@ jobs:
           set -euo pipefail
           fixtures="$RUNNER_TEMP/image-fixtures"
           for fixture in jpeg-12mp jpeg-exif-12mp; do
-            for attempt in 1 2 3; do
-              if [ "$attempt" = 2 ]; then
-                php benchmarks/jpeg-stage-profile.php vendor/autoload.php "$fixtures/$fixture" v2
-                php benchmarks/jpeg-stage-profile.php .regression-baseline/vendor/autoload.php "$fixtures/$fixture" reference
-              else
-                php benchmarks/jpeg-stage-profile.php .regression-baseline/vendor/autoload.php "$fixtures/$fixture" reference
-                php benchmarks/jpeg-stage-profile.php vendor/autoload.php "$fixtures/$fixture" v2
-              fi
+            for composition in all single; do
+              for attempt in 1 2 3; do
+                if [ "$attempt" = 2 ]; then
+                  php benchmarks/jpeg-stage-profile.php vendor/autoload.php "$fixtures/$fixture" v2 "$composition"
+                  php benchmarks/jpeg-stage-profile.php .regression-baseline/vendor/autoload.php "$fixtures/$fixture" reference "$composition"
+                else
+                  php benchmarks/jpeg-stage-profile.php .regression-baseline/vendor/autoload.php "$fixtures/$fixture" reference "$composition"
+                  php benchmarks/jpeg-stage-profile.php vendor/autoload.php "$fixtures/$fixture" v2 "$composition"
+                fi
+              done
             done
           done

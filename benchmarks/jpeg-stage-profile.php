@@ -7,16 +7,21 @@ use Componenta\Detector\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Psr\Http\Message\StreamInterface;
 
-if (count($argv) !== 4) {
-    throw new InvalidArgumentException('Usage: jpeg-stage-profile.php AUTOLOAD FIXTURE VERSION');
+if (count($argv) !== 4 && count($argv) !== 5) {
+    throw new InvalidArgumentException('Usage: jpeg-stage-profile.php AUTOLOAD FIXTURE VERSION [single|all]');
 }
 [, $autoload, $path, $version] = $argv;
+$composition = $argv[4] ?? 'all';
+if (!in_array($composition, ['single', 'all'], true)) {
+    throw new InvalidArgumentException('Unknown codec composition.');
+}
 require $autoload;
 
 $modern = class_exists(\Componenta\Image\Compressor\ImageCompressor::class);
 $namespace = $modern ? 'Componenta\\Image\\Compressor\\' : 'Componenta\\Image\\';
 $serviceClass = $namespace . 'ImageCompressor';
-$codecClass = $modern ? $namespace . 'Codec\\GdJpegCompressor' : $namespace . 'GdJpegCompressor';
+$codecNamespace = $modern ? $namespace . 'Codec\\' : $namespace;
+$codecClass = $codecNamespace . 'GdJpegCompressor';
 $optionsClass = $namespace . 'ImageCompressionOptions';
 $file = (new ReflectionClass($serviceClass))->getFileName();
 $actualVersion = is_string($file) && str_contains($file, '/.regression-baseline/') ? 'reference' : 'v2';
@@ -86,9 +91,17 @@ $codec = new class(new $codecClass(), $profile) implements ProfileCompressorCont
         return $this->profile->measure('codec', fn() => $this->codec->compress($source, $options));
     }
 };
-$service = new $serviceClass(detector: $detector, compressors: [$codec]);
-$options = new $optionsClass(quality: 80);
-$result = $profile->measure('service', fn() => $service->compress($raw, $options));
+$codecs = [$codec];
+if ($composition === 'all') {
+    // Match rss-probe.php: the three other codecs are constructed even
+    // though the first registered JPEG codec handles this input.
+    foreach (['GdPngCompressor', 'GdWebPCompressor', 'GdAvifCompressor'] as $name) {
+        $class = $codecNamespace . $name;
+        $codecs[] = new $class();
+    }
+}
+$service = new $serviceClass(detector: $detector, compressors: $codecs);
+$result = $profile->measure('service', fn() => $service->compress($raw, new $optionsClass(quality: 80)));
 $input = getimagesizefromstring($raw);
 $output = getimagesizefromstring($result->content);
 if ($input === false || $output === false || $input[0] !== $output[0] || $input[1] !== $output[1]) {
@@ -104,6 +117,7 @@ $other = $profile->stages['service']['wall_ms'] - $profile->stages['detect']['wa
 echo json_encode([
     'case' => basename($path),
     'version' => $version,
+    'composition' => $composition,
     'php' => PHP_VERSION,
     'detector_version' => \Composer\InstalledVersions::getPrettyVersion('componenta/mimetype-detector'),
     'gd_version' => gd_info()['GD Version'] ?? null,

@@ -87,6 +87,7 @@ if ($source === false) {
 $service = new $serviceClass(detector: new FinfoDetector(), compressors: [
     new $jpegClass(), new $pngClass(), new $webpClass(), new $avifClass(),
 ]);
+$cpuStart = getrusage();
 $started = hrtime(true);
 if ($baseline) {
     $quality = $target === 'png' ? 33 : 80;
@@ -99,6 +100,10 @@ if ($baseline) {
 }
 $elapsed = (hrtime(true) - $started) / 1e6;
 $usage = getrusage();
+$cpuMs = ($usage['ru_utime.tv_sec'] - $cpuStart['ru_utime.tv_sec']
+    + $usage['ru_stime.tv_sec'] - $cpuStart['ru_stime.tv_sec']) * 1000.0
+    + ($usage['ru_utime.tv_usec'] - $cpuStart['ru_utime.tv_usec']
+    + $usage['ru_stime.tv_usec'] - $cpuStart['ru_stime.tv_usec']) / 1000.0;
 $output = getimagesizefromstring($result->content);
 $input = getimagesizefromstring($source);
 if ($input === false || $output === false || $output[0] !== $input[0]
@@ -109,6 +114,7 @@ echo json_encode([
     'version' => $version,
     'case' => basename($path) . '->' . $target,
     'time_ms' => round($elapsed, 3),
+    'cpu_ms' => round($cpuMs, 3),
     'peak_rss_kib' => $usage['ru_maxrss'],
     'php_peak_bytes' => memory_get_peak_usage(true),
     'output_bytes' => $result->size,
