@@ -341,7 +341,7 @@ The `Componenta\Image\Compressor\ImageCompressorConfigProvider` config provider 
 $compressor = $container->get(ImageCompressor::class);
 ```
 
-Register `ImageCompressionLimits::class` to configure default factory limits, and `MimeTypeDetectorInterface::class` to replace the default `FinfoDetector`. Overridden codecs retain their own settings.
+Register `ImageCompressionLimits::class` to configure default factory limits, and `MimeTypeDetectorInterface::class` to replace the default `FinfoDetector`. Overridden codecs retain their own settings. All five invokable container factories accept Config 4's `ContainerValue`, compatible with the DI 6 factory ABI. Missing bindings use defaults; present bindings are checked against the expected contract, and invalid bindings (including `null`) raise `Componenta\Config\Exception\InvalidContainerValueException`. The standalone `createDefault()` method does not require a container.
 
 ## License
 

@@ -18,6 +18,9 @@ use Componenta\Image\Compressor\ImageCompressionOptions;
 use Componenta\Image\Compressor\CompressedImage;
 use Psr\Http\Message\StreamInterface;
 use Psr\Container\ContainerInterface;
+use Componenta\Config\Config;
+use Componenta\Config\ContainerValue;
+use Componenta\Config\Environment;
 
 test('empty construction uses no registered codecs and positional codecs use the default detector', function (): void {
     $image = imagecreatetruecolor(8, 8);
@@ -35,7 +38,7 @@ test('default factory registers exactly the available built-in codecs and matche
     $service = ImageCompressor::createDefault();
     $container = $this->createStub(ContainerInterface::class);
     $container->method('has')->willReturn(false);
-    $fromContainer = (new ImageCompressorFactory())($container);
+    $fromContainer = (new ImageCompressorFactory())(new ContainerValue($container, new Config([], new Environment([]))));
     $codecs = [
         'image/jpeg' => new GdJpegCompressor(),
         'image/png' => new GdPngCompressor(),
@@ -83,7 +86,7 @@ test('container factory preserves a custom replacement even when it supports a d
     $container = $this->createMock(ContainerInterface::class);
     $container->method('has')->willReturnCallback(static fn(string $id): bool => $id === GdJpegCompressor::class);
     $container->expects($this->once())->method('get')->with(GdJpegCompressor::class)->willReturn($replacement);
-    $service = (new ImageCompressorFactory())($container);
+    $service = (new ImageCompressorFactory())(new ContainerValue($container, new Config([], new Environment([]))));
 
     expect($service->canCompressFormat('image/gif'))->toBeTrue();
 });

@@ -10,7 +10,8 @@ use Componenta\Image\Compressor\Codec\GdWebPCompressor;
 use Componenta\Image\Compressor\Codec\GdAvifCompressor;
 use Componenta\Image\Compressor\ImageCompressionLimits;
 use Componenta\Image\Compressor\ImageCompressorInterface;
-use Psr\Container\ContainerInterface;
+use Componenta\Config\ContainerValue;
+use Componenta\Config\Exception\InvalidContainerValueException;
 use Psr\Container\ContainerExceptionInterface;
 
 /** @internal Default codec composition shared by both factory entry points. */
@@ -19,8 +20,9 @@ final class DefaultCodecs
     /**
      * @return list<ImageCompressorInterface>
      * @throws ContainerExceptionInterface If a supplied container cannot resolve a codec.
+     * @throws InvalidContainerValueException If a configured codec has the wrong type.
      */
-    public static function create(ImageCompressionLimits $limits, ?ContainerInterface $container = null): array
+    public static function create(ImageCompressionLimits $limits, ?ContainerValue $container = null): array
     {
         $codecs = [];
         foreach ([
@@ -30,12 +32,8 @@ final class DefaultCodecs
             GdAvifCompressor::class,
         ] as $class) {
             $codec = $container !== null && $container->has($class)
-                ? $container->get($class)
+                ? $container->get($class, ImageCompressorInterface::class)
                 : new $class(limits: $limits);
-
-            if (!$codec instanceof ImageCompressorInterface) {
-                throw new \TypeError('Invalid configured image compressor: ' . $class);
-            }
 
             // Preserve explicitly substituted codecs. Only built-in codecs are
             // filtered using their advertised GD capabilities.
