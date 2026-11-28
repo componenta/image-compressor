@@ -63,7 +63,13 @@ test('a non-progressing stream is rejected without invoking detection', function
     $codec = $this->createStub(ImageCompressorInterface::class);
     $service = new ImageCompressor($detector);
     $service->addCompressor($codec);
-    expect(fn() => $service->compress($stream))->toThrow(CompressionStreamExceptionInterface::class, 'no progress');
+    try {
+        $service->compress($stream);
+        $this->fail('Expected a stream failure.');
+    } catch (CompressionStreamExceptionInterface $error) {
+        expect($error->getMessage())->toContain('no progress');
+        expect($error)->not->toBeInstanceOf(CompressionExceptionInterface::class);
+    }
 });
 
 test('ordinary read failure restores the seekable source', function (): void {
