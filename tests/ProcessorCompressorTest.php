@@ -1,0 +1,69 @@
+<?php
+
+declare(strict_types=1);
+
+use Componenta\Image\Compressor\Codec\GdWebPCompressor;
+use Componenta\Image\Compressor\Codec\ProcessorCompressor;
+use Componenta\Image\Compressor\Exception\CompressionConfigurationException;
+use Componenta\Image\Compressor\Exception\CompressionException;
+use Componenta\Image\Compressor\ImageCompressionOptions;
+use Componenta\Image\Gd\GdEncodingOptions;
+use Componenta\Image\Processing\ImageEncodingOptionsInterface;
+use Componenta\Image\Processing\ImageGeometryOptions;
+use Componenta\Image\Processing\ImageProcessingLimits;
+use Componenta\Image\Processing\ImageProcessingOptions;
+use Componenta\Image\Processing\ImageProcessorInterface;
+use Componenta\Image\Processing\ImageResize;
+
+test('generic compression adapts engine-owned settings and preserves the format', function (): void {
+    $encoding = new class implements ImageEncodingOptionsInterface {
+        public string $targetMimeType { get => 'image/x-custom'; }
+    };
+    $limits = new ImageProcessingLimits(maxOutputBytes: 8);
+    $processor = $this->createMock(ImageProcessorInterface::class);
+    $processor->expects($this->once())->method('supports')->with('image/x-custom', 'image/x-custom')->willReturn(true);
+    $processor->expects($this->once())->method('process')->with(
+        'original',
+        $this->callback(static fn(ImageProcessingOptions $options): bool => $options->encodingOptions === $encoding),
+        $this->identicalTo($limits),
+    )->willReturn('small');
+    $codec = new ProcessorCompressor($processor, new ImageProcessingOptions('image/x-custom', ['image/x-custom']), 'custom', $limits);
+    expect($codec->supports('image/png'))->toBeFalse();
+    expect($codec->supports('IMAGE/X-CUSTOM'))->toBeTrue();
+    expect($codec->compress('original', new ImageCompressionOptions(encodingOptions: $encoding))->content)->toBe('small');
+});
+
+test('generic compression rejects geometry, foreign targets, and ambiguous settings', function (): void {
+    $processor = $this->createStub(ImageProcessorInterface::class);
+    expect(fn() => new ProcessorCompressor($processor, new ImageProcessingOptions('image/png', ['image/jpeg']), 'png'))
+        ->toThrow(CompressionConfigurationException::class);
+    expect(fn() => new ProcessorCompressor($processor, new ImageProcessingOptions('image/png', ['image/png'], new ImageGeometryOptions(resize: ImageResize::fit(2, 2))), 'png'))
+        ->toThrow(CompressionConfigurationException::class);
+    $codec = new ProcessorCompressor($processor, new ImageProcessingOptions('image/png', ['image/png']), 'png');
+    $foreign = new GdEncodingOptions('image/webp');
+    expect(fn() => $codec->compress('raw', new ImageCompressionOptions(encodingOptions: $foreign)))
+        ->toThrow(CompressionException::class, 'match the codec target');
+    expect(fn() => new ImageCompressionOptions(quality: 80, encodingOptions: $foreign))->toThrow(CompressionException::class);
+    expect(fn() => $codec->compress('raw', new ImageCompressionOptions(compressionLevel: 6)))->toThrow(CompressionException::class);
+});
+
+test('generic compression enforces output limits before the onlyIfSmaller policy', function (): void {
+    $processor = $this->createStub(ImageProcessorInterface::class);
+    $processor->method('process')->willReturn('longer');
+    $configuration = new ImageProcessingOptions('image/x-custom', ['image/x-custom']);
+    $codec = new ProcessorCompressor($processor, $configuration, 'custom', new ImageProcessingLimits(maxOutputBytes: 6));
+    expect($codec->compress('raw', new ImageCompressionOptions(onlyIfSmaller: true))->content)->toBe('raw');
+    $limited = new ProcessorCompressor($processor, $configuration, 'custom', new ImageProcessingLimits(maxOutputBytes: 5));
+    expect(fn() => $limited->compress('raw', new ImageCompressionOptions(onlyIfSmaller: true)))->toThrow(CompressionException::class, 'output byte limit');
+});
+
+test('built-in GD codec forwards explicit engine options', function (): void {
+    $encoding = new GdEncodingOptions('image/webp', lossless: true);
+    $processor = $this->createMock(ImageProcessorInterface::class);
+    $processor->expects($this->once())->method('process')->with(
+        'raw',
+        $this->callback(static fn(ImageProcessingOptions $options): bool => $options->encodingOptions === $encoding),
+        $this->isInstanceOf(ImageProcessingLimits::class),
+    )->willReturn('out');
+    expect((new GdWebPCompressor(processor: $processor))->compress('raw', new ImageCompressionOptions(encodingOptions: $encoding))->content)->toBe('out');
+});

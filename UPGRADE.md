@@ -37,3 +37,5 @@
 - Use `Componenta\Image\Processing\ImageProcessingLimits` in place of the former package-specific limits class, including the DI service ID. Invalid limits throw `InvalidArgumentException`.
 
 - Install `componenta/gd-image-processor:^1.0` explicitly when using built-in GD codecs. Custom codecs can be used without it. GD codecs accept an optional processor compatible with GD encoding options.
+
+- `ProcessorCompressor` adapts an arbitrary `ImageProcessorInterface`; per-call `encodingOptions` accepts engine-owned settings without combining them with the existing convenience fields. GD codecs accept this option as well.

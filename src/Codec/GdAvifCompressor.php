@@ -43,7 +43,7 @@ final readonly class GdAvifCompressor implements ImageCompressorInterface
             throw new CompressionException('Options are not supported by this image codec.');
         }
         $level = $options->quality ?? $this->defaultQuality;
-        $content = $this->processor->process($source, self::SUPPORTED, 'image/avif', $level, $this->limits, avifSpeed: $options?->avifSpeed, onlyIfSmaller: $options->onlyIfSmaller ?? false);
+        $content = $this->processor->process($source, self::SUPPORTED, 'image/avif', $level, $this->limits, avifSpeed: $options?->avifSpeed, onlyIfSmaller: $options->onlyIfSmaller ?? false, encodingOptions: $options?->encodingOptions);
 
         return new CompressedImage($content, 'image/avif', 'avif');
     }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Componenta\Image\Compressor;
 
 use Componenta\Image\Compressor\Exception\CompressionException;
+use Componenta\Image\Processing\ImageEncodingOptionsInterface;
 
 final readonly class ImageCompressionOptions
 {
@@ -14,7 +15,11 @@ final readonly class ImageCompressionOptions
         public ?int $compressionLevel = null,
         public ?int $avifSpeed = null,
         public bool $onlyIfSmaller = false,
+        public ?ImageEncodingOptionsInterface $encodingOptions = null,
     ) {
+        if ($encodingOptions !== null && ($quality !== null || $compressionLevel !== null || $avifSpeed !== null)) {
+            throw new CompressionException('Explicit encoding options cannot be combined with convenience encoding settings.');
+        }
         if ($quality !== null && ($quality < 0 || $quality > 100)) {
             throw CompressionException::invalidQuality($quality);
         }

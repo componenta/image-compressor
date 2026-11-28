@@ -352,3 +352,7 @@ $compressor = $container->get(ImageCompressor::class);
 ## Лицензия
 
 [MIT](LICENSE).
+
+### Обработчик независимого процессора
+
+`Codec\ProcessorCompressor::__construct(ImageProcessorInterface $processor, ImageProcessingOptions $processing, string $extension, ImageProcessingLimits $limits = new ImageProcessingLimits())` адаптирует произвольный процессор к реестру сжатия. В настройках задайте ровно один исходный MIME-тип, совпадающий с целевым, без геометрических операций. Передайте обработчик конструктору `ImageCompressor` или зарегистрируйте через `addCompressor()`. Настройки вызова принимают `encodingOptions: ImageEncodingOptionsInterface` и `onlyIfSmaller`; целевой MIME-тип настроек должен совпадать с форматом обработчика. Универсальный обработчик не интерпретирует поля качества, уровня и скорости; их смысл определяет реализация процессора. Обработчики GD тоже принимают явные настройки, например `GdEncodingOptions` для WebP без потерь.

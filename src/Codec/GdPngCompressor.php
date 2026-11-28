@@ -43,7 +43,7 @@ final readonly class GdPngCompressor implements ImageCompressorInterface
             throw new CompressionException('PNG supports compressionLevel, not quality or avifSpeed.');
         }
         $level = $options->compressionLevel ?? $this->defaultCompressionLevel;
-        $content = $this->processor->process($source, self::SUPPORTED, 'image/png', $level, $this->limits, avifSpeed: null, onlyIfSmaller: $options->onlyIfSmaller ?? false);
+        $content = $this->processor->process($source, self::SUPPORTED, 'image/png', $level, $this->limits, avifSpeed: null, onlyIfSmaller: $options->onlyIfSmaller ?? false, encodingOptions: $options?->encodingOptions);
 
         return new CompressedImage($content, 'image/png', 'png');
     }

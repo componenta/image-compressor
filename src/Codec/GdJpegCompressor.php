@@ -43,7 +43,7 @@ final readonly class GdJpegCompressor implements ImageCompressorInterface
             throw new CompressionException('Options are not supported by this image codec.');
         }
         $level = $options->quality ?? $this->defaultQuality;
-        $content = $this->processor->process($source, self::SUPPORTED, 'image/jpeg', $level, $this->limits, avifSpeed: null, onlyIfSmaller: $options->onlyIfSmaller ?? false);
+        $content = $this->processor->process($source, self::SUPPORTED, 'image/jpeg', $level, $this->limits, avifSpeed: null, onlyIfSmaller: $options->onlyIfSmaller ?? false, encodingOptions: $options?->encodingOptions);
 
         return new CompressedImage($content, 'image/jpeg', 'jpg');
     }
