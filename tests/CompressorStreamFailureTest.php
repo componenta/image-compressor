@@ -145,6 +145,6 @@ test('a capability probe uses a single seekability decision and restores the cal
     $stream->expects($this->once())->method('read')->willReturn('bytes');
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->once())->method('detectMimeType')->with('bytes')->willReturn(new MimeType('image/jpeg'));
-    $service = new ImageCompressor([new \Componenta\Image\Compressor\\Codec\\GdJpegCompressor()], $detector);
+    $service = new ImageCompressor([new \Componenta\Image\Compressor\Codec\GdJpegCompressor()], $detector);
     expect($service->canCompress($stream))->toBeTrue();
 });

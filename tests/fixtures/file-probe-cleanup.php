@@ -43,7 +43,7 @@ namespace {
     $path = $argv[1];
     $mode = $argv[2];
     try {
-        $result = $service->canCompress($path);
+        $result = $service->canCompressFile($path);
         if ($mode !== 'read-failure' || $result !== false) {
             throw new LogicException('Failed cleanup must not become false.');
         }
