@@ -100,7 +100,7 @@ test('default composition omits an unavailable native encoder', function (): voi
         . 'if (function_exists("imageavif")) { exit(3); } '
         . '$service = \\Componenta\Image\Compressor\ImageCompressor::createDefault(); '
         . 'if ($service->canCompressFormat("image/avif")) { exit(4); } '
-        . 'foreach (\\Componenta\Image\Compressor\\Internal\\DefaultCodecs::create(new \\Componenta\Image\Compressor\\ImageProcessingLimits()) as $codec) { if ($codec instanceof \\Componenta\Image\Compressor\\Codec\\GdAvifCompressor) { exit(5); } } '
+        . 'foreach (\\Componenta\Image\Compressor\\Internal\\DefaultCodecs::create(new \\Componenta\Image\Processing\\ImageProcessingLimits()) as $codec) { if ($codec instanceof \\Componenta\Image\Compressor\\Codec\\GdAvifCompressor) { exit(5); } } '
         . 'echo "ok";';
     $output = [];
     $status = 0;
