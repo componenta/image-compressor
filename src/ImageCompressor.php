@@ -130,6 +130,7 @@ final class ImageCompressor
         string|StreamInterface $source,
         ?ImageCompressionOptions $options = null,
     ): CompressedImage {
+        $this->requireRegisteredCompressor();
         return $this->compressBytes(SourceReader::read($source, $this->limits->maxInputBytes), $options);
     }
 
@@ -140,7 +141,15 @@ final class ImageCompressor
      */
     public function compressFile(string $path, ?ImageCompressionOptions $options = null): CompressedImage
     {
+        $this->requireRegisteredCompressor();
         return $this->compressBytes(FileReader::read($path, $this->limits->maxInputBytes), $options);
+    }
+
+    private function requireRegisteredCompressor(): void
+    {
+        if ($this->compressors === []) {
+            throw new CompressionException('No image compressors are registered.');
+        }
     }
 
     /** @throws CompressionExceptionInterface */
@@ -160,6 +169,11 @@ final class ImageCompressor
 
         if (!$compressor instanceof ImageCompressorInterface) {
             throw CompressionException::unsupportedSourceType($sourceMimeType->value);
+        }
+
+        if ($options?->encodingOptions !== null
+            && $options->encodingOptions->targetMimeType !== MimeAliases::normalize($sourceMimeType->value)) {
+            throw new CompressionException('Encoding options must match the source image format.');
         }
 
         $image = $compressor->compress($source, $options);

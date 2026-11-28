@@ -245,3 +245,27 @@ test('unexpected detector defects are not treated as negative capabilities', fun
         expect($error)->toBe($cause);
     }
 });
+
+test('empty compressor registry rejects execution without acquiring a stream or file', function (): void {
+    $detector = $this->createMock(MimeTypeDetectorInterface::class);
+    $detector->expects($this->never())->method('detectMimeType');
+    $stream = $this->createMock(StreamInterface::class);
+    $stream->expects($this->never())->method('isSeekable');
+    $stream->expects($this->never())->method('read');
+    $service = new ImageCompressor(detector: $detector);
+    expect(fn() => $service->compress($stream))->toThrow(\Componenta\Image\Compressor\Exception\CompressionException::class, 'No image compressors are registered');
+    expect(fn() => $service->compressFile('unreadable-source'))->toThrow(\Componenta\Image\Compressor\Exception\CompressionException::class, 'No image compressors are registered');
+});
+
+test('explicit encoding cannot request a different format even for a custom compressor', function (): void {
+    $detector = $this->createStub(MimeTypeDetectorInterface::class);
+    $detector->method('detectMimeType')->willReturn(new \Componenta\Detector\MimeType('image/pjpeg'));
+    $codec = $this->createMock(\Componenta\Image\Compressor\ImageCompressorInterface::class);
+    $codec->method('supports')->willReturn(true);
+    $codec->expects($this->never())->method('compress');
+    $service = new ImageCompressor([$codec], $detector);
+    $options = new \Componenta\Image\Compressor\ImageCompressionOptions(
+        encodingOptions: new \Componenta\Image\Gd\GdEncodingOptions('image/png'),
+    );
+    expect(fn() => $service->compress('source', $options))->toThrow(\Componenta\Image\Compressor\Exception\CompressionException::class, 'match the source image format');
+});
