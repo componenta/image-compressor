@@ -9,6 +9,7 @@ on:
       - 'benchmarks/**'
       - 'src/**'
       - 'composer.json'
+      - 'tests/integration/prepare-dependencies.sh'
 
 permissions:
   contents: read
@@ -36,13 +37,18 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: componenta/gd-image-processor
-          ref: 0338f169ddbd1511be4c7defcd85e9f7614c8b9c
+          ref: 29a3dd76a54adfc8793e280aacbea809fa2fe9f8
           path: .comparison-gd
       - uses: actions/checkout@v7
         with:
           repository: componenta/file-reader
-          ref: 0d1f6f2144717777f4af181ed81e758fc0acf3ff
+          ref: 9f59d162ea56aad5a13c696ecb82d28dea6db148
           path: .comparison-file-reader
+      - uses: actions/checkout@v7
+        with:
+          repository: componenta/resource-stream-reader
+          ref: f4d885bd7e58967e816959b69d9ff9b874f526b5
+          path: .comparison-resource-stream-reader
       - uses: actions/checkout@v7
         with:
           repository: componenta/stream-reader

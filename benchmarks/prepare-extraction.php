@@ -5,6 +5,7 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $shared = [
     'componenta/file-reader' => ['.comparison-file-reader', '1.0.0'],
+    'componenta/resource-stream-reader' => ['.comparison-resource-stream-reader', '1.0.0'],
     'componenta/stream-reader' => ['.comparison-stream-reader', '1.0.0'],
     'componenta/mimetype-detector' => ['.comparison-detector', '3.0.0'],
 ];
