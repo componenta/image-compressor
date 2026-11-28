@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Componenta\Image;
 
 /** The original position could not be restored; the caller must not reuse the stream blindly. */
-final class CompressionStreamPositionRestoreException extends CompressionException
+final class CompressionStreamPositionRestoreException extends CompressionStreamException implements CompressionStreamPositionRestoreExceptionInterface
 {
     public function __construct(
         \Throwable $restorationFailure,

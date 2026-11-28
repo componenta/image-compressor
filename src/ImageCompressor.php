@@ -6,6 +6,7 @@ namespace Componenta\Image;
 
 use Componenta\Detector\DetectorException;
 use Componenta\Detector\MimeTypeDetectorInterface;
+use Componenta\Image\Compressor\Internal\FileReader;
 use Componenta\Image\Compressor\Internal\MimeAliases;
 use Componenta\Image\Compressor\Internal\SourceReader;
 use Psr\Http\Message\StreamInterface;
@@ -34,19 +35,26 @@ final class ImageCompressor
         $this->compressors[] = $compressor;
     }
 
+    /** @throws CompressionStreamPositionRestoreExceptionInterface */
     public function canCompress(string|StreamInterface $source): bool
     {
         // A capability probe must not consume a one-shot stream.
-        if ($source instanceof StreamInterface && !$source->isSeekable()) {
-            return false;
+        if ($source instanceof StreamInterface) {
+            try {
+                if (!$source->isSeekable()) {
+                    return false;
+                }
+            } catch (\RuntimeException) {
+                return false;
+            }
         }
         try {
             $source = SourceReader::read($source, $this->limits->maxInputBytes);
             $sourceMimeType = $this->detector->detectMimeType($source);
-        } catch (CompressionStreamPositionRestoreException $error) {
+        } catch (CompressionStreamPositionRestoreExceptionInterface $error) {
             // A failed restoration is a broken ownership guarantee, not a negative capability.
             throw $error;
-        } catch (DetectorException|CompressionException) {
+        } catch (DetectorException|CompressionExceptionInterface|CompressionStreamExceptionInterface) {
             return false;
         }
 
@@ -57,11 +65,29 @@ final class ImageCompressor
         return $this->findCompressor($sourceMimeType->value) instanceof ImageCompressorInterface;
     }
 
+    /**
+     * @throws CompressionExceptionInterface
+     * @throws CompressionStreamExceptionInterface
+     */
     public function compress(
         string|StreamInterface $source,
         ?ImageCompressionOptions $options = null,
     ): CompressedImage {
-        $source = SourceReader::read($source, $this->limits->maxInputBytes);
+        return $this->compressBytes(SourceReader::read($source, $this->limits->maxInputBytes), $options);
+    }
+
+    /**
+     * Compress a caller-authorized local file without modifying it.
+     * @throws CompressionExceptionInterface
+     * @throws CompressionFileExceptionInterface
+     */
+    public function compressFile(string $path, ?ImageCompressionOptions $options = null): CompressedImage
+    {
+        return $this->compressBytes(FileReader::read($path, $this->limits->maxInputBytes), $options);
+    }
+
+    private function compressBytes(string $source, ?ImageCompressionOptions $options): CompressedImage
+    {
         try {
             $sourceMimeType = $this->detector->detectMimeType($source);
         } catch (DetectorException $error) {

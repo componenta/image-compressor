@@ -6,6 +6,7 @@ namespace Componenta\Image;
 
 final readonly class ImageCompressionOptions
 {
+    /** @throws CompressionExceptionInterface */
     public function __construct(
         public ?int $quality = null,
         public ?int $compressionLevel = null,

@@ -4,8 +4,9 @@ declare(strict_types=1);
 
 use Componenta\Detector\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
-use Componenta\Image\CompressionException;
-use Componenta\Image\CompressionStreamPositionRestoreException;
+use Componenta\Image\CompressionExceptionInterface;
+use Componenta\Image\CompressionStreamExceptionInterface;
+use Componenta\Image\CompressionStreamPositionRestoreExceptionInterface;
 use Componenta\Image\CompressedImage;
 use Componenta\Image\ImageCompressor;
 use Componenta\Image\ImageCompressorInterface;
@@ -38,11 +39,12 @@ test('a restoration failure is never hidden by the capability probe', function (
             $service->compress($stream);
         }
         $this->fail('Expected stream restoration failure.');
-    } catch (CompressionStreamPositionRestoreException $error) {
-        expect($error)->toBeInstanceOf(CompressionException::class);
+    } catch (CompressionStreamPositionRestoreExceptionInterface $error) {
+        expect($error)->toBeInstanceOf(CompressionStreamExceptionInterface::class);
+        expect($error)->not->toBeInstanceOf(CompressionExceptionInterface::class);
         expect($error->getPrevious())->toBe($restoreError);
         if ($readFails) {
-            expect($error->readFailure)->toBeInstanceOf(CompressionException::class);
+            expect($error->readFailure)->toBeInstanceOf(CompressionStreamExceptionInterface::class);
             expect($error->readFailure->getPrevious())->toBe($readError);
         } else {
             expect($error->readFailure)->toBeNull();
@@ -61,7 +63,7 @@ test('a non-progressing stream is rejected without invoking detection', function
     $codec = $this->createStub(ImageCompressorInterface::class);
     $service = new ImageCompressor($detector);
     $service->addCompressor($codec);
-    expect(fn() => $service->compress($stream))->toThrow(CompressionException::class, 'no progress');
+    expect(fn() => $service->compress($stream))->toThrow(CompressionStreamExceptionInterface::class, 'no progress');
 });
 
 test('ordinary read failure restores the seekable source', function (): void {
@@ -77,5 +79,15 @@ test('ordinary read failure restores the seekable source', function (): void {
     $codec = $this->createStub(ImageCompressorInterface::class);
     $service = new ImageCompressor($detector);
     $service->addCompressor($codec);
+    expect($service->canCompress($stream))->toBeFalse();
+});
+
+
+test('stream capability probing converts a seekability failure into a negative result', function (): void {
+    $stream = $this->createStub(StreamInterface::class);
+    $stream->method('isSeekable')->willThrowException(new RuntimeException('seekability unavailable'));
+    $detector = $this->createMock(MimeTypeDetectorInterface::class);
+    $detector->expects($this->never())->method('detectMimeType');
+    $service = new ImageCompressor($detector);
     expect($service->canCompress($stream))->toBeFalse();
 });

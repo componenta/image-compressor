@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Componenta\Image;
 
-class CompressionException extends \RuntimeException
+class CompressionException extends \RuntimeException implements CompressionExceptionInterface
 {
     public static function undetectableSourceType(): self
     {

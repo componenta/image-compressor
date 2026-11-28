@@ -14,6 +14,7 @@ final class CompressedImage
     public readonly string $mimeType;
     public readonly string $extension;
 
+    /** @throws CompressionExceptionInterface */
     public function __construct(
         public readonly string $content,
         string $mimeType,

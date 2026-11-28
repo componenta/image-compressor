@@ -13,7 +13,8 @@ interface ImageCompressorInterface
      * The options are format-specific; unsupported options must be rejected.
      * If onlyIfSmaller is enabled, the original bytes may be returned.
      *
-     * @throws CompressionException
+     * @throws CompressionExceptionInterface If compression fails
+     * @throws CompressionStreamExceptionInterface If reading or restoring a source stream fails
      */
     public function compress(
         string|StreamInterface $source,
