@@ -22,7 +22,7 @@ final class CompressorResultContractTest extends TestCase
         $codec->method('supports')->willReturn(true);
         $codec->method('compress')->willReturn(new CompressedImage('bytes', 'image/png', 'png'));
         $this->expectException(CompressionException::class);
-        (new ImageCompressor($detector, [$codec]))->compress('source');
+        (new ImageCompressor([$codec], $detector))->compress('source');
     }
 
     public function testNonImageDetectionIsRejectedBeforeConsultingCustomCodecs(): void
@@ -32,7 +32,7 @@ final class CompressorResultContractTest extends TestCase
         $codec = $this->createMock(ImageCompressorInterface::class);
         $codec->expects($this->never())->method('supports');
         $codec->expects($this->never())->method('compress');
-        $service = new ImageCompressor($detector, [$codec]);
+        $service = new ImageCompressor([$codec], $detector);
 
         self::assertFalse($service->canCompress('source'));
         $this->expectException(CompressionException::class);

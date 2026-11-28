@@ -30,7 +30,7 @@ test('a restoration failure is never hidden by the capability probe', function (
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->never())->method('detectMimeType');
     $codec = $this->createStub(ImageCompressorInterface::class);
-    $service = new ImageCompressor($detector);
+    $service = new ImageCompressor(detector: $detector);
     $service->addCompressor($codec);
     try {
         if ($probe) {
@@ -61,7 +61,7 @@ test('a non-progressing stream is rejected without invoking detection', function
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->never())->method('detectMimeType');
     $codec = $this->createStub(ImageCompressorInterface::class);
-    $service = new ImageCompressor($detector);
+    $service = new ImageCompressor(detector: $detector);
     $service->addCompressor($codec);
     try {
         $service->compress($stream);
@@ -83,7 +83,7 @@ test('ordinary read failure restores the seekable source', function (): void {
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->never())->method('detectMimeType');
     $codec = $this->createStub(ImageCompressorInterface::class);
-    $service = new ImageCompressor($detector);
+    $service = new ImageCompressor(detector: $detector);
     $service->addCompressor($codec);
     expect($service->canCompress($stream))->toBeFalse();
 });
@@ -94,6 +94,6 @@ test('stream capability probing converts a seekability failure into a negative r
     $stream->method('isSeekable')->willThrowException(new RuntimeException('seekability unavailable'));
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->never())->method('detectMimeType');
-    $service = new ImageCompressor($detector, [$this->createStub(ImageCompressorInterface::class)]);
+    $service = new ImageCompressor([$this->createStub(ImageCompressorInterface::class)], $detector);
     expect($service->canCompress($stream))->toBeFalse();
 });

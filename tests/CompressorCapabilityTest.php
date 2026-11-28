@@ -56,7 +56,7 @@ test('format checks use normalized MIME types without detection or processing', 
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->never())->method('detectMimeType');
     $codec = new CompressorCapabilityCodec();
-    $service = new ImageCompressor($detector, [$codec]);
+    $service = new ImageCompressor([$codec], $detector);
 
     expect($service->canCompressFormat('image/jpeg'))->toBeTrue();
     expect($service->canCompressFormat(" \t" . strtoupper('image/jpeg') . "\t "))->toBeTrue();
@@ -69,7 +69,7 @@ test('format checks reject non-image, malformed and parameterized source MIME ty
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->never())->method('detectMimeType');
     $codec = new CompressorCapabilityCodec();
-    $service = new ImageCompressor($detector, [$codec]);
+    $service = new ImageCompressor([$codec], $detector);
 
     expect($service->canCompressFormat($mime))->toBeFalse();
     expect($codec->checked)->toBe([]);
@@ -82,12 +82,12 @@ test('format checks reject non-image, malformed and parameterized source MIME ty
 test('capability checks reflect codec registration and availability', function (): void {
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->never())->method('detectMimeType');
-    $service = new ImageCompressor($detector);
+    $service = new ImageCompressor(detector: $detector);
     expect($service->canCompressFormat('image/jpeg'))->toBeFalse();
     $service->addCompressor(new CompressorCapabilityCodec());
     expect($service->canCompressFormat('image/jpeg'))->toBeTrue();
 
-    $unavailable = new ImageCompressor($detector, [new CompressorCapabilityCodec(false)]);
+    $unavailable = new ImageCompressor([new CompressorCapabilityCodec(false)], $detector);
     expect($unavailable->canCompressFormat('image/jpeg'))->toBeFalse();
 });
 
@@ -98,7 +98,7 @@ test('file, byte and seekable stream checks agree and use the exact bounded byte
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->exactly(3))->method('detectMimeType')->with($bytes)->willReturn(new MimeType('image/jpeg'));
         $codec = new CompressorCapabilityCodec();
-        $service = new ImageCompressor($detector, [$codec], new ImageCompressionLimits(maxInputBytes: strlen($bytes)));
+        $service = new ImageCompressor([$codec], $detector, new ImageCompressionLimits(maxInputBytes: strlen($bytes)));
         $stream = Utils::streamFor($bytes);
         $stream->seek(3);
         $oneShot = new NoSeekStream(Utils::streamFor($bytes));
@@ -131,7 +131,7 @@ test('file checks return false for invalid paths and input byte limits without d
         };
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->never())->method('detectMimeType');
-        $service = new ImageCompressor($detector, [new CompressorCapabilityCodec()], new ImageCompressionLimits(maxInputBytes: 7));
+        $service = new ImageCompressor([new CompressorCapabilityCodec()], $detector, new ImageCompressionLimits(maxInputBytes: 7));
 
         expect($service->canCompressFile($path))->toBeFalse();
     } finally {
@@ -152,7 +152,7 @@ test('file and byte probes agree on detection failure and unsupported detected f
             },
         );
         $codec = new CompressorCapabilityCodec();
-        $service = new ImageCompressor($detector, [$codec]);
+        $service = new ImageCompressor([$codec], $detector);
         expect($service->canCompress($bytes))->toBeFalse();
         expect($service->canCompressFile($path))->toBeFalse();
         expect($codec->checked)->toBe($detected === 'image/gif' ? ['image/gif', 'image/gif'] : []);
@@ -165,7 +165,7 @@ test('actual operations reject non-image MIME types before invoking even permiss
     $detector = $this->createStub(MimeTypeDetectorInterface::class);
     $detector->method('detectMimeType')->willReturn(new MimeType('text/plain'));
     $codec = new CompressorCapabilityCodec();
-    $service = new ImageCompressor($detector, [$codec]);
+    $service = new ImageCompressor([$codec], $detector);
 
     try {
         $service->compress('source');
@@ -190,7 +190,7 @@ test('file probes use real MIME detection and built-in codec availability regard
     $path = compressorCapabilityFixture($source);
     try {
         $codec = new GdJpegCompressor();
-        $service = new ImageCompressor(new FinfoDetector(), [$codec]);
+        $service = new ImageCompressor([$codec], new FinfoDetector());
         $expected = $codec->supports('image/jpeg');
         expect($service->canCompressFormat('image/jpeg'))->toBe($expected);
         expect($service->canCompressFile($path))->toBe($expected);
@@ -207,13 +207,13 @@ test('compressor format checks stop at the first matching codec and empty regist
     $first = new CompressorCapabilityCodec(false);
     $second = new CompressorCapabilityCodec();
     $last = new CompressorCapabilityCodec();
-    $service = new ImageCompressor($detector, [$first, $second, $last]);
+    $service = new ImageCompressor([$first, $second, $last], $detector);
     expect($service->canCompressFormat('image/jpeg'))->toBeTrue();
     expect($first->checked)->toBe(['image/jpeg']);
     expect($second->checked)->toBe(['image/jpeg']);
     expect($last->checked)->toBe([]);
 
-    $empty = new ImageCompressor($detector);
+    $empty = new ImageCompressor(detector: $detector);
     $stream = $this->createMock(StreamInterface::class);
     $stream->expects($this->never())->method('isSeekable');
     expect($empty->canCompress($stream))->toBeFalse();

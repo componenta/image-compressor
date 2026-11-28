@@ -75,7 +75,7 @@ final class CompressorStreamContractTest extends TestCase
                 return new CompressedImage('result', 'image/jpeg', 'jpg');
             },
         );
-        $service = new ImageCompressor($detector, limits: $limits);
+        $service = new ImageCompressor(detector: $detector, limits: $limits);
         $service->addCompressor($handler);
 
         return $service;

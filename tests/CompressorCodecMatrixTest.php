@@ -59,7 +59,7 @@ test('advertised format pairs handle both endpoints of their encoding options', 
         default => new ImageCompressionOptions(quality: $maximum ? 100 : 0),
     };
     $direct = $codec->compress($source, $options);
-    $service = new ImageCompressor(new FinfoDetector(), [$codec]);
+    $service = new ImageCompressor([$codec], new FinfoDetector());
     $stream = Utils::streamFor($source);
     $stream->seek(7);
     expect($service->canCompress($stream))->toBeTrue();

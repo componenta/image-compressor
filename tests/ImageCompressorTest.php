@@ -37,7 +37,7 @@ final class ImageCompressorTest extends TestCase
 
     public function testCanAddCompressorAfterConstruction(): void
     {
-        $compressor = new ImageCompressor(new CompressionFixedMimeTypeDetector('image/jpeg'));
+        $compressor = new ImageCompressor(detector: new CompressionFixedMimeTypeDetector('image/jpeg'));
         $compressor->addCompressor(new SupportedImageCompressor());
 
         $image = $compressor->compress('source-bytes');

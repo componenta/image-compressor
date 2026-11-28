@@ -1,5 +1,7 @@
 # Upgrading to 2.x
 
+- The orchestrator constructor now accepts the iterable of compressors first, followed by the MIME detector (defaults to `FinfoDetector`) and limits. Named arguments remain compatible. Use `ImageCompressor::createDefault()` for all available built-in codecs; a bare constructor still creates an empty registry.
+
 - The package now has its own PSR-4 namespace, `Componenta\Image\Compressor`. Update imports and DI configuration: codecs move to `Componenta\Image\Compressor\Codec`, exceptions (including exception interfaces) to `Componenta\Image\Compressor\Exception`, and factories to `Componenta\Image\Compressor\Factory`. The orchestrator, codec interface, result, options, limits and config provider live directly in the package namespace. No compatibility aliases are exported.
 
 - Require Componenta Config 4 and MIME Type Detector 2. Custom detectors return `?MimeType`, not a string. EXIF is now required.

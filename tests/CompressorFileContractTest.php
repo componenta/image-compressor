@@ -58,7 +58,7 @@ test('file compression uses the same format detection, options and bytes as ordi
     $path = compressorFileFixture($source);
     try {
         $limits = new ImageCompressionLimits(maxInputBytes: strlen($source));
-        $service = new ImageCompressor(new FinfoDetector(), [new GdJpegCompressor(limits: $limits)], $limits);
+        $service = new ImageCompressor([new GdJpegCompressor(limits: $limits)], new FinfoDetector(), $limits);
         $options = new ImageCompressionOptions(quality: 92);
         $expected = $service->compress($source, $options);
         $actual = $service->compressFile($path, $options);
@@ -95,7 +95,7 @@ test('file compression passes one exact bounded byte snapshot to detection and c
                 return new CompressedImage('result', 'image/png', 'png');
             }
         };
-        $service = new ImageCompressor($detector, [$codec], new ImageCompressionLimits(maxInputBytes: $size));
+        $service = new ImageCompressor([$codec], $detector, new ImageCompressionLimits(maxInputBytes: $size));
         expect($service->compressFile($path, $options)->content)->toBe('result');
     } finally {
         unlink($path);
@@ -107,7 +107,7 @@ test('file input limits are enforced before detection', function (): void {
     try {
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->never())->method('detectMimeType');
-        $service = new ImageCompressor($detector, [new GdJpegCompressor()], new ImageCompressionLimits(maxInputBytes: 65536));
+        $service = new ImageCompressor([new GdJpegCompressor()], $detector, new ImageCompressionLimits(maxInputBytes: 65536));
         expectCompressorDomainFailure(fn() => $service->compressFile($path), 'input byte limit');
         expect(filesize($path))->toBe(65537);
     } finally {
@@ -131,7 +131,7 @@ test('file compression rejects wrappers, malformed paths and non-files before de
         };
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->never())->method('detectMimeType');
-        $service = new ImageCompressor($detector, [new GdJpegCompressor()]);
+        $service = new ImageCompressor([new GdJpegCompressor()], $detector);
         $handler = static function (): never {
             throw new LogicException('File errors must not escape to the application error handler.');
         };
@@ -169,7 +169,7 @@ test('file compression rejects a FIFO without blocking', function (): void {
     try {
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->never())->method('detectMimeType');
-        $service = new ImageCompressor($detector, [new GdJpegCompressor()]);
+        $service = new ImageCompressor([new GdJpegCompressor()], $detector);
         expect(fn() => $service->compressFile($path))->toThrow(CompressionInvalidFileException::class, 'regular file');
     } finally {
         unlink($path);
@@ -188,7 +188,7 @@ test('file compression accepts a symlink to a regular image and leaves the sourc
         if (!symlink($path, $link)) {
             $this->markTestSkipped('Unable to create symbolic link.');
         }
-        $service = new ImageCompressor(new FinfoDetector(), [new GdJpegCompressor()]);
+        $service = new ImageCompressor([new GdJpegCompressor()], new FinfoDetector());
         expect($service->compressFile($link)->content)->toBe($service->compress($bytes)->content);
         expect(file_get_contents($path))->toBe($bytes);
     } finally {
@@ -204,7 +204,7 @@ test('file compression enforces codec geometry and output limits', function (): 
     $path = compressorFileFixture(EncodedOutput::capture(static fn(): bool => imagejpeg($image)));
     try {
         foreach ([new ImageCompressionLimits(maxPixels: 5), new ImageCompressionLimits(maxOutputBytes: 1)] as $limits) {
-            $service = new ImageCompressor(new FinfoDetector(), [new GdJpegCompressor(limits: $limits)], $limits);
+            $service = new ImageCompressor([new GdJpegCompressor(limits: $limits)], new FinfoDetector(), $limits);
             expectCompressorDomainFailure(fn() => $service->compressFile($path));
         }
     } finally {
@@ -226,7 +226,7 @@ test('an unreadable regular file has a file-read exception rather than a compres
         }
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->never())->method('detectMimeType');
-        $service = new ImageCompressor($detector, [new GdJpegCompressor()]);
+        $service = new ImageCompressor([new GdJpegCompressor()], $detector);
         try {
             $service->compressFile($path);
             $this->fail('Expected a file read failure.');
@@ -247,7 +247,7 @@ test('compressFile respects the onlyIfSmaller policy and does not overwrite the 
     $source = EncodedOutput::capture(static fn(): bool => imagejpeg($image, null, 10));
     $path = compressorFileFixture($source);
     try {
-        $service = new ImageCompressor(new FinfoDetector(), [new GdJpegCompressor()]);
+        $service = new ImageCompressor([new GdJpegCompressor()], new FinfoDetector());
         $options = new ImageCompressionOptions(quality: 100, onlyIfSmaller: true);
         $actual = $service->compressFile($path, $options);
         expect($actual->content)->toBe($service->compress($source, $options)->content);

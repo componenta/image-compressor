@@ -35,9 +35,9 @@ $fixtures = [
     'webp' => EncodedOutput::capture(static fn(): bool => imagewebp($image, null, 90)),
 ];
 unset($image);
-$service = new ImageCompressor(new FinfoDetector(), [
+$service = new ImageCompressor([
     new GdJpegCompressor(), new GdPngCompressor(), new GdWebPCompressor(), new GdAvifCompressor(),
-]);
+], new FinfoDetector());
 $cases = [['jpeg', 'jpeg'], ['png', 'png'], ['webp', 'webp']];
 $options = [
     'jpeg' => new ImageCompressionOptions(quality: 80),

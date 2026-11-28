@@ -19,20 +19,10 @@ Namespace: `Componenta\Image\Compressor`.
 ## Quick start
 
 ```php
-use Componenta\Detector\FinfoDetector;
-use Componenta\Image\Compressor\Codec\GdAvifCompressor;
-use Componenta\Image\Compressor\Codec\GdJpegCompressor;
-use Componenta\Image\Compressor\Codec\GdPngCompressor;
-use Componenta\Image\Compressor\Codec\GdWebPCompressor;
 use Componenta\Image\Compressor\ImageCompressor;
 use Componenta\Image\Compressor\ImageCompressionOptions;
 
-$compressor = new ImageCompressor(new FinfoDetector(), [
-    new GdJpegCompressor(),
-    new GdPngCompressor(),
-    new GdWebPCompressor(),
-    new GdAvifCompressor(),
-]);
+$compressor = ImageCompressor::createDefault();
 
 $image = $compressor->compressFile(
     'photo.jpg',
@@ -63,15 +53,28 @@ Selects the first registered compressor supporting the source format.
 
 #### `__construct()`
 
-`__construct(MimeTypeDetectorInterface $detector, iterable $compressors = [], ImageCompressionLimits $limits = new ImageCompressionLimits())`
+`__construct(iterable $compressors = [], MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageCompressionLimits $limits = new ImageCompressionLimits())`
 
 Creates the service with the supplied codecs.
 
 | Argument | Description |
 | --- | --- |
-| `$detector` | Detects the source image MIME type. |
 | `$compressors` | `ImageCompressorInterface` codecs in selection order. Empty by default. |
+| `$detector` | Detects the source image MIME type. Defaults to `FinfoDetector`. |
 | `$limits` | Input and output byte limits; defaults to the standard limits. |
+
+#### `createDefault()`
+
+`createDefault(MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageCompressionLimits $limits = new ImageCompressionLimits()): self`
+
+Static factory creates an instance with all built-in codecs available in the installed GD build. The ordinary constructor defaults to an empty registry.
+
+| Argument | Description |
+| --- | --- |
+| `$detector` | MIME detector; defaults to `FinfoDetector`. |
+| `$limits` | Limits shared by the orchestrator and all created codecs. |
+
+**Returns:** `ImageCompressor`.
 
 #### `compress()`
 
@@ -266,9 +269,12 @@ Immutable resource limits. All values must be positive.
 When configuring manually, pass the same limits to the orchestrator and codecs:
 
 ```php
+use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Compressor\ImageCompressor;
+use Componenta\Image\Compressor\Codec\GdJpegCompressor;
+
 $limits = new ImageCompressionLimits(maxInputBytes: 8 * 1024 * 1024);
 $compressor = new ImageCompressor(
-    new FinfoDetector(),
     [new GdJpegCompressor(limits: $limits)],
     limits: $limits,
 );
@@ -329,7 +335,7 @@ For long-lived workers, use a GD build with the [AVIF encoding memory leak fix](
 
 ## Container integration
 
-The `Componenta\Image\Compressor\ImageCompressorConfigProvider` config provider registers `ImageCompressor` and the four built-in codecs. After loading the configuration, resolve the service from a PSR-11 container:
+The `Componenta\Image\Compressor\ImageCompressorConfigProvider` config provider registers `ImageCompressor` and the four built-in codecs. The orchestrator uses available built-in codecs and preserves custom replacements. After loading the configuration, resolve the service from a PSR-11 container:
 
 ```php
 $compressor = $container->get(ImageCompressor::class);

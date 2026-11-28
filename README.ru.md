@@ -19,20 +19,10 @@ composer require componenta/image-compressor
 ## Быстрый старт
 
 ```php
-use Componenta\Detector\FinfoDetector;
-use Componenta\Image\Compressor\Codec\GdAvifCompressor;
-use Componenta\Image\Compressor\Codec\GdJpegCompressor;
-use Componenta\Image\Compressor\Codec\GdPngCompressor;
-use Componenta\Image\Compressor\Codec\GdWebPCompressor;
 use Componenta\Image\Compressor\ImageCompressor;
 use Componenta\Image\Compressor\ImageCompressionOptions;
 
-$compressor = new ImageCompressor(new FinfoDetector(), [
-    new GdJpegCompressor(),
-    new GdPngCompressor(),
-    new GdWebPCompressor(),
-    new GdAvifCompressor(),
-]);
+$compressor = ImageCompressor::createDefault();
 
 $image = $compressor->compressFile(
     'photo.jpg',
@@ -63,15 +53,28 @@ file_put_contents('compressed.jpg', $image->content);
 
 #### `__construct()`
 
-`__construct(MimeTypeDetectorInterface $detector, iterable $compressors = [], ImageCompressionLimits $limits = new ImageCompressionLimits())`
+`__construct(iterable $compressors = [], MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageCompressionLimits $limits = new ImageCompressionLimits())`
 
 Создаёт сервис с указанными обработчиками.
 
 | Аргумент | Описание |
 | --- | --- |
-| `$detector` | Определяет MIME-тип исходного изображения. |
 | `$compressors` | Набор обработчиков `ImageCompressorInterface` в порядке выбора. По умолчанию пустой. |
+| `$detector` | Определяет MIME-тип исходного изображения. По умолчанию `FinfoDetector`. |
 | `$limits` | Ограничения входного и выходного размера; по умолчанию стандартные. |
+
+#### `createDefault()`
+
+`createDefault(MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageCompressionLimits $limits = new ImageCompressionLimits()): self`
+
+Статическая фабрика создаёт экземпляр со всеми встроенными обработчиками, доступными в установленной сборке GD. Обычный конструктор по умолчанию создаёт пустой реестр.
+
+| Аргумент | Описание |
+| --- | --- |
+| `$detector` | Детектор MIME-типа; по умолчанию `FinfoDetector`. |
+| `$limits` | Ограничения для оркестратора и всех созданных обработчиков. |
+
+**Возвращает:** `ImageCompressor`.
 
 #### `compress()`
 
@@ -266,9 +269,12 @@ $image = $codec->compress($source);
 При ручной настройке передавайте один объект ограничений оркестратору и обработчикам:
 
 ```php
+use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Compressor\ImageCompressor;
+use Componenta\Image\Compressor\Codec\GdJpegCompressor;
+
 $limits = new ImageCompressionLimits(maxInputBytes: 8 * 1024 * 1024);
 $compressor = new ImageCompressor(
-    new FinfoDetector(),
     [new GdJpegCompressor(limits: $limits)],
     limits: $limits,
 );
@@ -329,7 +335,7 @@ try {
 
 ## Интеграция с контейнером зависимостей
 
-Поставщик конфигурации `Componenta\Image\Compressor\ImageCompressorConfigProvider` регистрирует `ImageCompressor` и четыре встроенных обработчика. После загрузки конфигурации получите сервис из контейнера PSR-11:
+Поставщик конфигурации `Componenta\Image\Compressor\ImageCompressorConfigProvider` регистрирует `ImageCompressor` и четыре встроенных обработчика. Оркестратор использует доступные встроенные обработчики и сохраняет пользовательские замены. После загрузки конфигурации получите сервис из контейнера PSR-11:
 
 ```php
 $compressor = $container->get(ImageCompressor::class);

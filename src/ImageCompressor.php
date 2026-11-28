@@ -10,8 +10,10 @@ use Componenta\Image\Compressor\Exception\CompressionFileExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Detector\DetectorException;
+use Componenta\Detector\FinfoDetector;
 use Componenta\Detector\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
+use Componenta\Image\Compressor\Internal\DefaultCodecs;
 use Componenta\Image\Compressor\Internal\FileReader;
 use Componenta\Image\Compressor\Internal\MimeAliases;
 use Componenta\Image\Compressor\Internal\SourceReader;
@@ -27,13 +29,23 @@ final class ImageCompressor
      * @param ImageCompressionLimits $limits Byte limits for the orchestrator; configure each codec's own geometry and byte limits.
      */
     public function __construct(
-        private readonly MimeTypeDetectorInterface $detector,
         iterable $compressors = [],
+        private readonly MimeTypeDetectorInterface $detector = new FinfoDetector(),
         private readonly ImageCompressionLimits $limits = new ImageCompressionLimits(),
     ) {
         foreach ($compressors as $compressor) {
             $this->addCompressor($compressor);
         }
+    }
+
+    /**
+     * Create an instance with all available built-in compressors.
+     */
+    public static function createDefault(
+        MimeTypeDetectorInterface $detector = new FinfoDetector(),
+        ImageCompressionLimits $limits = new ImageCompressionLimits(),
+    ): self {
+        return new self(DefaultCodecs::create($limits), $detector, $limits);
     }
 
     public function addCompressor(ImageCompressorInterface $compressor): void

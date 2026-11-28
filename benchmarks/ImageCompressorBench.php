@@ -69,7 +69,7 @@ final class ImageCompressorBench
         } finally {
             ob_end_clean();
         }
-        $this->service = new $serviceClass(new FinfoDetector(), [
+        $this->service = new $serviceClass(detector: new FinfoDetector(), compressors: [
             new $jpegClass(), new $pngClass(), new $webpClass(), new $avifClass(),
         ]);
     }
