@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Componenta\Detector\DetectorException;
+use Componenta\Detector\Exception\DetectorExceptionInterface;
 use Componenta\Detector\FinfoDetector;
 use Componenta\Detector\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
@@ -147,7 +147,7 @@ test('file and byte probes agree on detection failure and unsupported detected f
         $detector->expects($this->exactly(2))->method('detectMimeType')->with($bytes)->willReturnCallback(
             static fn(): ?MimeType => match ($detected) {
                 null => null,
-                'failure' => throw new DetectorException('Detection failed.'),
+                'failure' => throw new class('Detection failed.') extends RuntimeException implements DetectorExceptionInterface {},
                 default => new MimeType($detected),
             },
         );
@@ -218,4 +218,30 @@ test('compressor format checks stop at the first matching codec and empty regist
     $stream->expects($this->never())->method('isSeekable');
     expect($empty->canCompress($stream))->toBeFalse();
     expect($empty->canCompressFile('unreadable-source'))->toBeFalse();
+});
+
+test('a custom detector domain failure is translated without losing its cause', function (): void {
+    $cause = new class('Detection failed.') extends RuntimeException implements DetectorExceptionInterface {};
+    $detector = $this->createStub(MimeTypeDetectorInterface::class);
+    $detector->method('detectMimeType')->willThrowException($cause);
+    $service = new ImageCompressor([new CompressorCapabilityCodec()], $detector);
+    try {
+        $service->compress('source');
+        $this->fail('Expected a compression failure.');
+    } catch (CompressionExceptionInterface $error) {
+        expect($error->getPrevious())->toBe($cause);
+    }
+});
+
+test('unexpected detector defects are not treated as negative capabilities', function (): void {
+    $cause = new LogicException('Unexpected detector defect.');
+    $detector = $this->createStub(MimeTypeDetectorInterface::class);
+    $detector->method('detectMimeType')->willThrowException($cause);
+    $service = new ImageCompressor([new CompressorCapabilityCodec()], $detector);
+    try {
+        $service->canCompress('source');
+        $this->fail('Expected the original detector defect.');
+    } catch (LogicException $error) {
+        expect($error)->toBe($cause);
+    }
 });

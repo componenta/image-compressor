@@ -9,7 +9,7 @@ use Componenta\Image\Compressor\Exception\CompressionStreamExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionFileExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionException;
-use Componenta\Detector\DetectorException;
+use Componenta\Detector\Exception\DetectorExceptionInterface;
 use Componenta\Detector\FinfoDetector;
 use Componenta\Detector\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
@@ -114,7 +114,7 @@ final class ImageCompressor
     {
         try {
             $mime = $this->detector->detectMimeType($source);
-        } catch (DetectorException) {
+        } catch (DetectorExceptionInterface) {
             return false;
         }
 
@@ -147,7 +147,7 @@ final class ImageCompressor
     {
         try {
             $sourceMimeType = $this->detector->detectMimeType($source);
-        } catch (DetectorException $error) {
+        } catch (DetectorExceptionInterface $error) {
             throw new CompressionException('Unable to detect source image MIME type.', previous: $error);
         }
 
