@@ -25,6 +25,11 @@ foreach ([
     }
     $manifest = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
     $manifest['repositories'] = [];
+    if ($directory === $root && isset($manifest['require-dev']['componenta/gd-image-processor'])) {
+        $manifest['require']['componenta/gd-image-processor'] = $manifest['require-dev']['componenta/gd-image-processor'];
+        unset($manifest['require-dev']['componenta/gd-image-processor']);
+        ksort($manifest['require']);
+    }
     foreach ($dependencies + $shared as $package => [$location, $version]) {
         $manifest['repositories'][] = [
             'type' => 'path',
