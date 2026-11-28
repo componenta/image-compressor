@@ -9,7 +9,7 @@ use Componenta\Config\Exception\InvalidContainerValueException;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Compressor\Codec\{GdAvifCompressor, GdJpegCompressor, GdPngCompressor, GdWebPCompressor};
 use Componenta\Image\Compressor\Factory\{GdAvifCompressorFactory, GdJpegCompressorFactory, GdPngCompressorFactory, GdWebPCompressorFactory, ImageCompressorFactory};
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Compressor\ImageCompressor;
 use Componenta\Image\Compressor\ImageCompressorConfigProvider;
 use Componenta\Image\Compressor\Exception\CompressionException;
@@ -28,8 +28,8 @@ test('each codec factory registers correctly and validates configured limits', f
     $registrations = (new ImageCompressorConfigProvider())()[ConfigKey::DEPENDENCIES][ConfigKey::FACTORIES];
     expect($registrations[$codec])->toBe($factory);
     $container = $this->createMock(ContainerInterface::class);
-    $container->method('has')->with(ImageCompressionLimits::class)->willReturn(true);
-    $container->method('get')->with(ImageCompressionLimits::class)->willReturn(new ImageCompressionLimits(maxOutputBytes: 1));
+    $container->method('has')->with(ImageProcessingLimits::class)->willReturn(true);
+    $container->method('get')->with(ImageProcessingLimits::class)->willReturn(new ImageProcessingLimits(maxOutputBytes: 1));
     $context = new ContainerValue($container, new Config([], new Environment([])));
     $instance = (new $factory())($context);
     expect($instance)->toBeInstanceOf($codec);
@@ -45,7 +45,7 @@ test('each codec factory registers correctly and validates configured limits', f
     }
     $invalid = $this->createMock(ContainerInterface::class);
     $invalid->method('has')->willReturn(true);
-    $invalid->method('get')->with(ImageCompressionLimits::class)->willReturn(null);
+    $invalid->method('get')->with(ImageProcessingLimits::class)->willReturn(null);
     expect(fn() => (new $factory())(new ContainerValue($invalid, new Config([], new Environment([])))))
         ->toThrow(InvalidContainerValueException::class);
 })->with('compressor codec factories');
@@ -60,8 +60,8 @@ test('main factory rejects present invalid dependencies instead of using default
     [MimeTypeDetectorInterface::class, null],
     [MimeTypeDetectorInterface::class, false],
     [MimeTypeDetectorInterface::class, new stdClass()],
-    [ImageCompressionLimits::class, null],
-    [ImageCompressionLimits::class, new stdClass()],
+    [ImageProcessingLimits::class, null],
+    [ImageProcessingLimits::class, new stdClass()],
     [GdJpegCompressor::class, null],
     [GdPngCompressor::class, new stdClass()],
     [GdWebPCompressor::class, false],

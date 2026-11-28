@@ -6,7 +6,7 @@ namespace Componenta\Image\Compressor\Codec;
 
 use Componenta\Image\Compressor\ImageCompressorInterface;
 use Componenta\Image\Compressor\ImageCompressionOptions;
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\Exception\CompressionConfigurationException;
 use Componenta\Image\Compressor\CompressedImage;
@@ -21,7 +21,7 @@ final readonly class GdAvifCompressor implements ImageCompressorInterface
     /** @throws CompressionConfigurationException */
     public function __construct(
         private int $defaultQuality = 80,
-        private ImageCompressionLimits $limits = new ImageCompressionLimits(),
+        private ImageProcessingLimits $limits = new ImageProcessingLimits(),
     ) {
         if ($defaultQuality < 0 || $defaultQuality > 100) {
             throw new CompressionConfigurationException(sprintf('Default quality must be between 0 and 100, %d given.', $defaultQuality));

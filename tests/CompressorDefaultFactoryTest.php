@@ -11,7 +11,7 @@ use Componenta\Image\Compressor\Codec\GdAvifCompressor;
 use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\Factory\ImageCompressorFactory;
 use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Compressor\ImageCompressor;
 use Componenta\Image\Compressor\ImageCompressorInterface;
 use Componenta\Image\Compressor\ImageCompressionOptions;
@@ -57,7 +57,7 @@ test('static factory forwards the supplied detector and shared limits', function
     $source = ImageFixtureEncoder::capture(static fn(): bool => imagejpeg($image));
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->exactly(2))->method('detectMimeType')->with($source)->willReturn(new MimeType('image/jpeg'));
-    $limits = new ImageCompressionLimits(maxPixels: 5);
+    $limits = new ImageProcessingLimits(maxPixels: 5);
     $service = ImageCompressor::createDefault(detector: $detector, limits: $limits);
     expect($service->canCompress($source))->toBeTrue();
     expect(fn() => $service->compress($source))->toThrow(CompressionException::class, 'dimensions exceed');
@@ -66,7 +66,7 @@ test('static factory forwards the supplied detector and shared limits', function
 test('positional constructor accepts codecs then detector and limits', function (): void {
     $detector = $this->createMock(MimeTypeDetectorInterface::class);
     $detector->expects($this->once())->method('detectMimeType')->with('bytes')->willReturn(new MimeType('image/jpeg'));
-    $service = new ImageCompressor([new GdJpegCompressor()], $detector, new ImageCompressionLimits(maxInputBytes: 5));
+    $service = new ImageCompressor([new GdJpegCompressor()], $detector, new ImageProcessingLimits(maxInputBytes: 5));
     expect($service->canCompress('bytes'))->toBe((new GdJpegCompressor())->supports('image/jpeg'));
     expect($service->canCompress('longer'))->toBeFalse();
 });
@@ -100,7 +100,7 @@ test('default composition omits an unavailable native encoder', function (): voi
         . 'if (function_exists("imageavif")) { exit(3); } '
         . '$service = \\Componenta\Image\Compressor\ImageCompressor::createDefault(); '
         . 'if ($service->canCompressFormat("image/avif")) { exit(4); } '
-        . 'foreach (\\Componenta\Image\Compressor\\Internal\\DefaultCodecs::create(new \\Componenta\Image\Compressor\\ImageCompressionLimits()) as $codec) { if ($codec instanceof \\Componenta\Image\Compressor\\Codec\\GdAvifCompressor) { exit(5); } } '
+        . 'foreach (\\Componenta\Image\Compressor\\Internal\\DefaultCodecs::create(new \\Componenta\Image\Compressor\\ImageProcessingLimits()) as $codec) { if ($codec instanceof \\Componenta\Image\Compressor\\Codec\\GdAvifCompressor) { exit(5); } } '
         . 'echo "ok";';
     $output = [];
     $status = 0;

@@ -7,7 +7,7 @@ namespace Componenta\Image\Compressor\Tests;
 use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\Codec\GdPngCompressor;
 use Componenta\Image\Compressor\ImageCompressionOptions;
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 use PHPUnit\Framework\TestCase;
 
@@ -36,7 +36,7 @@ final class CompressionPolicyTest extends TestCase
         $image = imagecreatetruecolor(64, 64);
         self::assertInstanceOf(\GdImage::class, $image);
         $source = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image, null, 9));
-        $codec = new GdPngCompressor(limits: new ImageCompressionLimits(maxOutputBytes: strlen($source)));
+        $codec = new GdPngCompressor(limits: new ImageProcessingLimits(maxOutputBytes: strlen($source)));
 
         $this->expectException(CompressionException::class);
         $this->expectExceptionMessage('output byte limit');

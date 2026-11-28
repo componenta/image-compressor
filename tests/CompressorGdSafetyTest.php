@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Componenta\Image\Compressor\Tests;
 
 use Componenta\Image\Compressor\Exception\CompressionException;
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 use Componenta\Image\Compressor\Codec\GdPngCompressor;
 use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
@@ -23,14 +23,14 @@ final class CompressorGdSafetyTest extends TestCase
 
     public function testDirectCodecEnforcesDimensionLimit(): void
     {
-        $codec = new GdPngCompressor(limits: new ImageCompressionLimits(maxPixels: 3));
+        $codec = new GdPngCompressor(limits: new ImageProcessingLimits(maxPixels: 3));
         $this->expectException(CompressionException::class);
         $codec->compress($this->png());
     }
 
     public function testDirectCodecEnforcesByteLimit(): void
     {
-        $codec = new GdPngCompressor(limits: new ImageCompressionLimits(maxInputBytes: 3));
+        $codec = new GdPngCompressor(limits: new ImageProcessingLimits(maxInputBytes: 3));
         $this->expectException(CompressionException::class);
         $codec->compress($this->png());
     }
@@ -53,7 +53,7 @@ final class CompressorGdSafetyTest extends TestCase
             echo 'caller';
             $level = ob_get_level();
             try {
-                (new GdPngCompressor(limits: new ImageCompressionLimits(maxOutputBytes: 1)))->compress($raw);
+                (new GdPngCompressor(limits: new ImageProcessingLimits(maxOutputBytes: 1)))->compress($raw);
                 self::fail('Expected encoding failure.');
             } catch (CompressionException $error) {
                 self::assertStringContainsString('output byte limit', $error->getMessage());

@@ -55,7 +55,7 @@ file_put_contents('compressed.jpg', $image->content);
 
 #### `__construct()`
 
-`__construct(iterable $compressors = [], MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageCompressionLimits $limits = new ImageCompressionLimits())`
+`__construct(iterable $compressors = [], MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageProcessingLimits $limits = new ImageProcessingLimits())`
 
 Создаёт сервис с указанными обработчиками.
 
@@ -67,7 +67,7 @@ file_put_contents('compressed.jpg', $image->content);
 
 #### `createDefault()`
 
-`createDefault(MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageCompressionLimits $limits = new ImageCompressionLimits()): self`
+`createDefault(MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageProcessingLimits $limits = new ImageProcessingLimits()): self`
 
 Статическая фабрика создаёт экземпляр со всеми встроенными обработчиками, доступными в установленной сборке GD. Обычный конструктор по умолчанию создаёт пустой реестр.
 
@@ -185,7 +185,7 @@ $image = $codec->compress($source);
 | --- | --- | --- |
 | `defaultQuality` | `int` | JPEG, WebP, AVIF: качество от 0 до 100. Значения по умолчанию указаны в таблице форматов. |
 | `defaultCompressionLevel` | `int` | PNG: уровень сжатия от 0 до 9, по умолчанию 6. |
-| `limits` | `ImageCompressionLimits` | Ограничения ресурсов; по умолчанию стандартные. |
+| `limits` | `ImageProcessingLimits` | Ограничения ресурсов; по умолчанию стандартные. |
 
 **Исключения:** `CompressionConfigurationException`.
 
@@ -256,7 +256,7 @@ $image = $codec->compress($source);
 
 **Исключения:** `CompressionException`.
 
-### [`ImageCompressionLimits`](src/ImageCompressionLimits.php)
+### [`ImageProcessingLimits`](https://github.com/componenta/image-processing/blob/main/src/ImageProcessingLimits.php)
 
 Неизменяемые ограничения ресурсов. Все значения должны быть положительными.
 
@@ -273,11 +273,11 @@ $image = $codec->compress($source);
 При ручной настройке передавайте один объект ограничений оркестратору и обработчикам:
 
 ```php
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Compressor\ImageCompressor;
 use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 
-$limits = new ImageCompressionLimits(maxInputBytes: 8 * 1024 * 1024);
+$limits = new ImageProcessingLimits(maxInputBytes: 8 * 1024 * 1024);
 $compressor = new ImageCompressor(
     [new GdJpegCompressor(limits: $limits)],
     limits: $limits,
@@ -346,7 +346,7 @@ try {
 $compressor = $container->get(ImageCompressor::class);
 ```
 
-Зарегистрируйте `ImageCompressionLimits::class` для настройки пределов стандартных фабрик и `MimeTypeDetectorInterface::class` для собственного детектора (по умолчанию `FinfoDetector`). Переопределённые обработчики сохраняют собственные настройки. Все пять вызываемых фабрик принимают `ContainerValue` из Config 4 согласно соглашению DI 6. При отсутствии привязки используются значения по умолчанию; существующая привязка проверяется по ожидаемому контракту. Недопустимая привязка (в том числе `null`) приводит к `Componenta\Config\Exception\InvalidContainerValueException`. Для самостоятельного `createDefault()` контейнер не требуется.
+Зарегистрируйте `ImageProcessingLimits::class` для настройки пределов стандартных фабрик и `MimeTypeDetectorInterface::class` для собственного детектора (по умолчанию `FinfoDetector`). Переопределённые обработчики сохраняют собственные настройки. Все пять вызываемых фабрик принимают `ContainerValue` из Config 4 согласно соглашению DI 6. При отсутствии привязки используются значения по умолчанию; существующая привязка проверяется по ожидаемому контракту. Недопустимая привязка (в том числе `null`) приводит к `Componenta\Config\Exception\InvalidContainerValueException`. Для самостоятельного `createDefault()` контейнер не требуется.
 
 ## Лицензия
 

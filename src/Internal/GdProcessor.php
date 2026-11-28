@@ -7,11 +7,10 @@ namespace Componenta\Image\Compressor\Internal;
 use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionStreamExceptionInterface;
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Processing\Exception\ImageProcessingException;
 use Componenta\Image\Gd\GdEncodingOptions;
 use Componenta\Image\Gd\GdProcessor as SharedProcessor;
-use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Processing\ImageProcessingOptions;
 use Componenta\Image\Processing\MimeTypeAliases;
 use Psr\Http\Message\StreamInterface;
@@ -38,7 +37,7 @@ final class GdProcessor
         array $allowed,
         string $target,
         int $quality,
-        ImageCompressionLimits $limits,
+        ImageProcessingLimits $limits,
         ?int $avifSpeed = null,
         bool $onlyIfSmaller = false,
     ): string {
@@ -55,13 +54,7 @@ final class GdProcessor
                     ),
                     $allowed,
                 ),
-                new ImageProcessingLimits(
-                    $limits->maxInputBytes,
-                    $limits->maxPixels,
-                    $limits->maxWidth,
-                    $limits->maxHeight,
-                    $limits->maxOutputBytes,
-                ),
+                $limits,
             );
         } catch (ImageProcessingException $error) {
             throw new CompressionException($error->getMessage(), previous: $error->getPrevious() ?? $error);

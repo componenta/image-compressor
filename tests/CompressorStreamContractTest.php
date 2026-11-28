@@ -10,7 +10,7 @@ use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\CompressedImage;
 use Componenta\Image\Compressor\ImageCompressor;
 use Componenta\Image\Compressor\ImageCompressorInterface;
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\StreamInterface;
 
@@ -38,7 +38,7 @@ final class CompressorStreamContractTest extends TestCase
     public function testByteLimitIsEnforcedAndPositionRestoredOnFailure(): void
     {
         $stream = $this->stream('too-large', true, 2);
-        $service = $this->service('unused', new ImageCompressionLimits(maxInputBytes: 3));
+        $service = $this->service('unused', new ImageProcessingLimits(maxInputBytes: 3));
         self::assertFalse($service->canCompress($stream));
         try {
             $service->compress($stream);
@@ -51,12 +51,12 @@ final class CompressorStreamContractTest extends TestCase
 
     public function testOversizedStringIsRejectedBeforeDetection(): void
     {
-        $service = $this->service('unused', new ImageCompressionLimits(maxInputBytes: 3));
+        $service = $this->service('unused', new ImageProcessingLimits(maxInputBytes: 3));
         $this->expectException(CompressionException::class);
         $service->compress('too-large');
     }
 
-    private function service(string $expected, ImageCompressionLimits $limits = new ImageCompressionLimits()): ImageCompressor
+    private function service(string $expected, ImageProcessingLimits $limits = new ImageProcessingLimits()): ImageCompressor
     {
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->method('detectMimeType')->willReturnCallback(

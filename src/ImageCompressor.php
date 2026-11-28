@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Componenta\Image\Compressor;
 
+use Componenta\Image\Processing\ImageProcessingLimits;
+
 use Componenta\Image\Compressor\Exception\CompressionStreamPositionRestoreExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionStreamExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionFileExceptionInterface;
@@ -28,12 +30,12 @@ final class ImageCompressor
 
     /**
      * @param iterable<ImageCompressorInterface> $compressors
-     * @param ImageCompressionLimits $limits Byte limits for the orchestrator; configure each codec's own geometry and byte limits.
+     * @param ImageProcessingLimits $limits Byte limits for the orchestrator; configure each codec's own geometry and byte limits.
      */
     public function __construct(
         iterable $compressors = [],
         private readonly MimeTypeDetectorInterface $detector = new FinfoDetector(),
-        private readonly ImageCompressionLimits $limits = new ImageCompressionLimits(),
+        private readonly ImageProcessingLimits $limits = new ImageProcessingLimits(),
     ) {
         foreach ($compressors as $compressor) {
             $this->addCompressor($compressor);
@@ -45,7 +47,7 @@ final class ImageCompressor
      */
     public static function createDefault(
         MimeTypeDetectorInterface $detector = new FinfoDetector(),
-        ImageCompressionLimits $limits = new ImageCompressionLimits(),
+        ImageProcessingLimits $limits = new ImageProcessingLimits(),
     ): self {
         return new self(DefaultCodecs::create($limits), $detector, $limits);
     }

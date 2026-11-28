@@ -6,7 +6,7 @@ namespace Componenta\Image\Compressor\Codec;
 
 use Componenta\Image\Compressor\ImageCompressorInterface;
 use Componenta\Image\Compressor\ImageCompressionOptions;
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\Exception\CompressionConfigurationException;
 use Componenta\Image\Compressor\CompressedImage;
@@ -21,7 +21,7 @@ final readonly class GdPngCompressor implements ImageCompressorInterface
     /** @throws CompressionConfigurationException */
     public function __construct(
         private int $defaultCompressionLevel = 6,
-        private ImageCompressionLimits $limits = new ImageCompressionLimits(),
+        private ImageProcessingLimits $limits = new ImageProcessingLimits(),
     ) {
         if ($defaultCompressionLevel < 0 || $defaultCompressionLevel > 9) {
             throw new CompressionConfigurationException('PNG compression level must be between 0 and 9.');

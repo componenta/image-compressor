@@ -6,7 +6,7 @@ use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\Codec\GdPngCompressor;
 use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 use Componenta\Image\Compressor\Codec\GdAvifCompressor;
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 use GuzzleHttp\Psr7\Utils;
 
@@ -141,7 +141,7 @@ test('AVIF with a compatible avif brand and no movie box remains supported', fun
 
 test('exact byte and geometry limits work with seekable streams', function (): void {
     $source = compressorIntegrityFixture('png');
-    $codec = new GdPngCompressor(limits: new ImageCompressionLimits(
+    $codec = new GdPngCompressor(limits: new ImageProcessingLimits(
         maxInputBytes: strlen($source),
         maxPixels: 512,
         maxWidth: 32,
@@ -156,6 +156,6 @@ test('exact byte and geometry limits work with seekable streams', function (): v
 
 test('one pixel over the area limit is rejected before decoding', function (): void {
     $source = compressorIntegrityFixture('png');
-    $codec = new GdPngCompressor(limits: new ImageCompressionLimits(maxPixels: 511));
+    $codec = new GdPngCompressor(limits: new ImageProcessingLimits(maxPixels: 511));
     expect(fn() => $codec->compress($source))->toThrow(CompressionException::class, 'dimensions exceed');
 });

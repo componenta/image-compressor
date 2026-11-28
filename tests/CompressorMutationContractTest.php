@@ -7,12 +7,12 @@ use Componenta\Image\Compressor\Codec\GdAvifCompressor;
 use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 use Componenta\Image\Compressor\Codec\GdPngCompressor;
 use Componenta\Image\Compressor\Codec\GdWebPCompressor;
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 use GuzzleHttp\Psr7\Utils;
 
 test('bounded deterministic mutations preserve process and stream ownership', function (string $from, string $to): void {
-    $limits = new ImageCompressionLimits(maxInputBytes: 262144, maxPixels: 4096, maxWidth: 64, maxHeight: 64, maxOutputBytes: 262144);
+    $limits = new ImageProcessingLimits(maxInputBytes: 262144, maxPixels: 4096, maxWidth: 64, maxHeight: 64, maxOutputBytes: 262144);
     $codec = match ($to) {
         'jpeg' => new GdJpegCompressor(limits: $limits),
         'png' => new GdPngCompressor(limits: $limits),

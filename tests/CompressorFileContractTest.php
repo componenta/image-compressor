@@ -14,7 +14,7 @@ use Componenta\Image\Compressor\Exception\CompressionStreamExceptionInterface;
 use Componenta\Image\Compressor\CompressedImage;
 use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 use Componenta\Image\Compressor\Codec\GdJpegCompressor;
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Compressor\ImageCompressionOptions;
 use Componenta\Image\Compressor\ImageCompressor;
 use Componenta\Image\Compressor\ImageCompressorInterface;
@@ -57,7 +57,7 @@ test('file compression uses the same format detection, options and bytes as ordi
     $source = ImageFixtureEncoder::capture(static fn(): bool => imagejpeg($image));
     $path = compressorFileFixture($source);
     try {
-        $limits = new ImageCompressionLimits(maxInputBytes: strlen($source));
+        $limits = new ImageProcessingLimits(maxInputBytes: strlen($source));
         $service = new ImageCompressor([new GdJpegCompressor(limits: $limits)], new FinfoDetector(), $limits);
         $options = new ImageCompressionOptions(quality: 92);
         $expected = $service->compress($source, $options);
@@ -95,7 +95,7 @@ test('file compression passes one exact bounded byte snapshot to detection and c
                 return new CompressedImage('result', 'image/png', 'png');
             }
         };
-        $service = new ImageCompressor([$codec], $detector, new ImageCompressionLimits(maxInputBytes: $size));
+        $service = new ImageCompressor([$codec], $detector, new ImageProcessingLimits(maxInputBytes: $size));
         expect($service->compressFile($path, $options)->content)->toBe('result');
     } finally {
         unlink($path);
@@ -107,7 +107,7 @@ test('file input limits are enforced before detection', function (): void {
     try {
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->never())->method('detectMimeType');
-        $service = new ImageCompressor([new GdJpegCompressor()], $detector, new ImageCompressionLimits(maxInputBytes: 65536));
+        $service = new ImageCompressor([new GdJpegCompressor()], $detector, new ImageProcessingLimits(maxInputBytes: 65536));
         expectCompressorDomainFailure(fn() => $service->compressFile($path), 'input byte limit');
         expect(filesize($path))->toBe(65537);
     } finally {
@@ -203,7 +203,7 @@ test('file compression enforces codec geometry and output limits', function (): 
     $image = imagecreatetruecolor(3, 2);
     $path = compressorFileFixture(ImageFixtureEncoder::capture(static fn(): bool => imagejpeg($image)));
     try {
-        foreach ([new ImageCompressionLimits(maxPixels: 5), new ImageCompressionLimits(maxOutputBytes: 1)] as $limits) {
+        foreach ([new ImageProcessingLimits(maxPixels: 5), new ImageProcessingLimits(maxOutputBytes: 1)] as $limits) {
             $service = new ImageCompressor([new GdJpegCompressor(limits: $limits)], new FinfoDetector(), $limits);
             expectCompressorDomainFailure(fn() => $service->compressFile($path));
         }

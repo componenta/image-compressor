@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 use Componenta\Image\Compressor\ImageCompressionOptions;
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 
@@ -74,7 +74,7 @@ test('all EXIF orientations preserve visual corner positions', function (int $or
 ])->with(['without XMP' => 'none', 'XMP before EXIF' => 'before', 'XMP after EXIF' => 'after']);
 
 test('rotation is subject to both dimension limits', function (): void {
-    $codec = new GdJpegCompressor(limits: new ImageCompressionLimits(maxHeight: 30));
+    $codec = new GdJpegCompressor(limits: new ImageProcessingLimits(maxHeight: 30));
     expect(fn() => $codec->compress(compressorOrientationFixture(6, true)))
         ->toThrow(CompressionException::class, 'Oriented image dimensions');
 });

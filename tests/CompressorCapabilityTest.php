@@ -9,7 +9,7 @@ use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 use Componenta\Image\Compressor\CompressedImage;
 use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Compressor\ImageCompressionOptions;
 use Componenta\Image\Compressor\ImageCompressor;
 use Componenta\Image\Compressor\ImageCompressorInterface;
@@ -98,7 +98,7 @@ test('file, byte and seekable stream checks agree and use the exact bounded byte
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->exactly(3))->method('detectMimeType')->with($bytes)->willReturn(new MimeType('image/jpeg'));
         $codec = new CompressorCapabilityCodec();
-        $service = new ImageCompressor([$codec], $detector, new ImageCompressionLimits(maxInputBytes: strlen($bytes)));
+        $service = new ImageCompressor([$codec], $detector, new ImageProcessingLimits(maxInputBytes: strlen($bytes)));
         $stream = Utils::streamFor($bytes);
         $stream->seek(3);
         $oneShot = new NoSeekStream(Utils::streamFor($bytes));
@@ -131,7 +131,7 @@ test('file checks return false for invalid paths and input byte limits without d
         };
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
         $detector->expects($this->never())->method('detectMimeType');
-        $service = new ImageCompressor([new CompressorCapabilityCodec()], $detector, new ImageCompressionLimits(maxInputBytes: 7));
+        $service = new ImageCompressor([new CompressorCapabilityCodec()], $detector, new ImageProcessingLimits(maxInputBytes: 7));
 
         expect($service->canCompressFile($path))->toBeFalse();
     } finally {

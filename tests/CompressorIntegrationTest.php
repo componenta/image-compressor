@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use Componenta\Image\Compressor\Factory\ImageCompressorFactory;
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 use GuzzleHttp\Psr7\NoSeekStream;
@@ -27,12 +27,12 @@ test('factory integrates the current MIME detector with one-shot PSR-7 input', f
 });
 
 test('the standard factory forwards the configured geometry limits to built-in codecs', function (): void {
-    $limits = new ImageCompressionLimits(maxPixels: 5);
+    $limits = new ImageProcessingLimits(maxPixels: 5);
     $container = $this->createMock(ContainerInterface::class);
     $container->method('has')->willReturnCallback(
-        static fn(string $id): bool => $id === ImageCompressionLimits::class,
+        static fn(string $id): bool => $id === ImageProcessingLimits::class,
     );
-    $container->method('get')->with(ImageCompressionLimits::class)->willReturn($limits);
+    $container->method('get')->with(ImageProcessingLimits::class)->willReturn($limits);
     $service = (new ImageCompressorFactory())(new ContainerValue($container, new Config([], new Environment([]))));
     $image = imagecreatetruecolor(3, 2);
     $source = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));
@@ -40,10 +40,10 @@ test('the standard factory forwards the configured geometry limits to built-in c
 });
 
 test('direct codec factory forwards the configured output limits', function (): void {
-    $limits = new ImageCompressionLimits(maxOutputBytes: 1);
+    $limits = new ImageProcessingLimits(maxOutputBytes: 1);
     $container = $this->createMock(ContainerInterface::class);
-    $container->method('has')->with(ImageCompressionLimits::class)->willReturn(true);
-    $container->method('get')->with(ImageCompressionLimits::class)->willReturn($limits);
+    $container->method('has')->with(ImageProcessingLimits::class)->willReturn(true);
+    $container->method('get')->with(ImageProcessingLimits::class)->willReturn($limits);
     $codec = (new \Componenta\Image\Compressor\Factory\GdPngCompressorFactory())(new ContainerValue($container, new Config([], new Environment([]))));
     $image = imagecreatetruecolor(3, 2);
     $source = ImageFixtureEncoder::capture(static fn(): bool => imagepng($image));

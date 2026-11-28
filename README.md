@@ -55,7 +55,7 @@ Selects the first registered compressor supporting the source format.
 
 #### `__construct()`
 
-`__construct(iterable $compressors = [], MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageCompressionLimits $limits = new ImageCompressionLimits())`
+`__construct(iterable $compressors = [], MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageProcessingLimits $limits = new ImageProcessingLimits())`
 
 Creates the service with the supplied codecs.
 
@@ -67,7 +67,7 @@ Creates the service with the supplied codecs.
 
 #### `createDefault()`
 
-`createDefault(MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageCompressionLimits $limits = new ImageCompressionLimits()): self`
+`createDefault(MimeTypeDetectorInterface $detector = new FinfoDetector(), ImageProcessingLimits $limits = new ImageProcessingLimits()): self`
 
 Static factory creates an instance with all built-in codecs available in the installed GD build. The ordinary constructor defaults to an empty registry.
 
@@ -185,7 +185,7 @@ Built-in codec constructor arguments:
 | --- | --- | --- |
 | `defaultQuality` | `int` | JPEG, WebP, AVIF: quality from 0 to 100. Defaults are listed in the format table. |
 | `defaultCompressionLevel` | `int` | PNG: compression level from 0 to 9, default 6. |
-| `limits` | `ImageCompressionLimits` | Resource limits; defaults to the standard limits. |
+| `limits` | `ImageProcessingLimits` | Resource limits; defaults to the standard limits. |
 
 **Exceptions:** `CompressionConfigurationException`.
 
@@ -256,7 +256,7 @@ Construct a custom result: `new CompressedImage($content, $mimeType, $extension)
 
 **Exceptions:** `CompressionException`.
 
-### [`ImageCompressionLimits`](src/ImageCompressionLimits.php)
+### [`ImageProcessingLimits`](https://github.com/componenta/image-processing/blob/main/src/ImageProcessingLimits.php)
 
 Immutable resource limits. All values must be positive.
 
@@ -273,11 +273,11 @@ Immutable resource limits. All values must be positive.
 When configuring manually, pass the same limits to the orchestrator and codecs:
 
 ```php
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Compressor\ImageCompressor;
 use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 
-$limits = new ImageCompressionLimits(maxInputBytes: 8 * 1024 * 1024);
+$limits = new ImageProcessingLimits(maxInputBytes: 8 * 1024 * 1024);
 $compressor = new ImageCompressor(
     [new GdJpegCompressor(limits: $limits)],
     limits: $limits,
@@ -346,7 +346,7 @@ The `Componenta\Image\Compressor\ImageCompressorConfigProvider` config provider 
 $compressor = $container->get(ImageCompressor::class);
 ```
 
-Register `ImageCompressionLimits::class` to configure default factory limits, and `MimeTypeDetectorInterface::class` to replace the default `FinfoDetector`. Overridden codecs retain their own settings. All five invokable container factories accept Config 4's `ContainerValue`, compatible with the DI 6 factory ABI. Missing bindings use defaults; present bindings are checked against the expected contract, and invalid bindings (including `null`) raise `Componenta\Config\Exception\InvalidContainerValueException`. The standalone `createDefault()` method does not require a container.
+Register `ImageProcessingLimits::class` to configure default factory limits, and `MimeTypeDetectorInterface::class` to replace the default `FinfoDetector`. Overridden codecs retain their own settings. All five invokable container factories accept Config 4's `ContainerValue`, compatible with the DI 6 factory ABI. Missing bindings use defaults; present bindings are checked against the expected contract, and invalid bindings (including `null`) raise `Componenta\Config\Exception\InvalidContainerValueException`. The standalone `createDefault()` method does not require a container.
 
 ## License
 

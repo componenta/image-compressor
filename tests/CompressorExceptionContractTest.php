@@ -10,11 +10,10 @@ use Componenta\Image\Compressor\Codec\GdAvifCompressor;
 use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 use Componenta\Image\Compressor\Codec\GdPngCompressor;
 use Componenta\Image\Compressor\Codec\GdWebPCompressor;
-use Componenta\Image\Compressor\ImageCompressionLimits;
 
 test('invalid codec and resource configuration implements the domain contract', function (): void {
     foreach ([
-        fn() => new ImageCompressionLimits(maxPixels: 0),
+
         fn() => new GdJpegCompressor(defaultQuality: -1),
         fn() => new GdWebPCompressor(defaultQuality: 101),
         fn() => new GdAvifCompressor(defaultQuality: -1),
@@ -30,4 +29,8 @@ test('invalid codec and resource configuration implements the domain contract', 
             expect($error)->not->toBeInstanceOf(CompressionStreamExceptionInterface::class);
         }
     }
+});
+
+test('shared resource limits reject invalid configuration', function (): void {
+    expect(fn() => new \Componenta\Image\Processing\ImageProcessingLimits(maxPixels: 0))->toThrow(InvalidArgumentException::class);
 });

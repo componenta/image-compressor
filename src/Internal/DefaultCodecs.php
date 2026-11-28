@@ -8,7 +8,7 @@ use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 use Componenta\Image\Compressor\Codec\GdPngCompressor;
 use Componenta\Image\Compressor\Codec\GdWebPCompressor;
 use Componenta\Image\Compressor\Codec\GdAvifCompressor;
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Compressor\ImageCompressorInterface;
 use Componenta\Config\ContainerValue;
 use Componenta\Config\Exception\InvalidContainerValueException;
@@ -22,7 +22,7 @@ final class DefaultCodecs
      * @throws ContainerExceptionInterface If a supplied container cannot resolve a codec.
      * @throws InvalidContainerValueException If a configured codec has the wrong type.
      */
-    public static function create(ImageCompressionLimits $limits, ?ContainerValue $container = null): array
+    public static function create(ImageProcessingLimits $limits, ?ContainerValue $container = null): array
     {
         $codecs = [];
         foreach ([

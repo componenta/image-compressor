@@ -9,7 +9,7 @@ use Componenta\Detector\ConfigProvider as DetectorProvider;
 use Componenta\Detector\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Compressor\Codec\{GdAvifCompressor, GdJpegCompressor, GdPngCompressor, GdWebPCompressor};
-use Componenta\Image\Compressor\ImageCompressionLimits;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Compressor\ImageCompressor;
 use Componenta\Image\Compressor\ImageCompressorConfigProvider;
 use Componenta\Image\Compressor\ImageCompressorInterface;
@@ -50,7 +50,7 @@ $override = new class($detector, $replacement) extends \Componenta\Config\Config
     public function __construct(private MimeTypeDetectorInterface $detector, private ImageCompressorInterface $codec) {}
     protected function getServices(): array
     {
-        return ['test.detector' => $this->detector, ImageCompressionLimits::class => new ImageCompressionLimits(maxInputBytes: 5)];
+        return ['test.detector' => $this->detector, ImageProcessingLimits::class => new ImageProcessingLimits(maxInputBytes: 5)];
     }
     protected function getAliases(): array { return [MimeTypeDetectorInterface::class => 'test.detector']; }
     protected function getFactories(): array { return [GdJpegCompressor::class => fn() => $this->codec]; }
