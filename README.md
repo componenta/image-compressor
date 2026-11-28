@@ -14,7 +14,7 @@ Requires PHP 8.4 or later within PHP 8.x, the `gd` and `exif` extensions, and th
 
 Documentation for version 2.x. [Upgrade guide](UPGRADE.md).
 
-Public classes live in `Componenta\Image\Compressor`; codecs in `Componenta\Image\Compressor\Codec`, contracts in `Componenta\Image\Compressor\Contract`, exceptions in `Componenta\Image\Compressor\Exception`, and factories in `Componenta\Image\Compressor\Factory`.
+Namespace: `Componenta\Image\Compressor`.
 
 ## Quick start
 
@@ -57,95 +57,185 @@ Each built-in codec accepts only its own format, including recognized MIME alias
 
 ## Public API
 
-### `ImageCompressor`
+### [`ImageCompressor`](src/ImageCompressor.php)
 
-Public method and property signatures:
+Selects the first registered compressor supporting the source format.
+
+#### `__construct()`
+
+`__construct(MimeTypeDetectorInterface $detector, iterable $compressors = [], ImageCompressionLimits $limits = new ImageCompressionLimits())`
+
+Creates the service with the supplied codecs.
+
+| Argument | Description |
+| --- | --- |
+| `$detector` | Detects the source image MIME type. |
+| `$compressors` | `ImageCompressorInterface` codecs in selection order. Empty by default. |
+| `$limits` | Input and output byte limits; defaults to the standard limits. |
+
+#### `compress()`
+
+`compress(string|StreamInterface $source, ?ImageCompressionOptions $options = null): CompressedImage`
+
+Re-encodes an image without changing its format.
+
+| Argument | Description |
+| --- | --- |
+| `$source` | Image bytes or a PSR-7 stream. Not a file path. |
+| `$options` | Operation settings. `null` uses codec defaults. |
+
+**Returns:** `CompressedImage` — result bytes and metadata.
+
+**Exceptions:** `CompressionExceptionInterface`, `CompressionStreamExceptionInterface`.
+
+#### `compressFile()`
+
+`compressFile(string $path, ?ImageCompressionOptions $options = null): CompressedImage`
+
+Compresses an image from a local file without modifying it.
+
+| Argument | Description |
+| --- | --- |
+| `$path` | Path to a regular local file. URLs and stream wrappers are unsupported. |
+| `$options` | Operation settings. `null` uses codec defaults. |
+
+**Returns:** `CompressedImage` — result bytes and metadata.
+
+**Exceptions:** `CompressionExceptionInterface`, `CompressionFileExceptionInterface`.
+
+Reading is bounded by `maxInputBytes`. Symlinks to regular files are allowed. The application must authorize the path.
+
+#### `canCompress()`
+
+`canCompress(string|StreamInterface $source): bool`
+
+Checks whether a suitable compressor is available.
+
+| Argument | Description |
+| --- | --- |
+| `$source` | Image bytes or a PSR-7 stream. Not a file path. |
+
+**Returns:** `true` if the image MIME type is detected and a suitable compressor is registered. `false` for unavailable formats, read or detection failures, excessive input size, or non-seekable streams.
+
+**Exceptions:** `CompressionStreamPositionRestoreExceptionInterface`.
+
+A positive result does not guarantee successful processing. Do not call this before every operation: `compress()` performs its own checks.
+
+#### `addCompressor()`
+
+`addCompressor(ImageCompressorInterface $compressor): void`
+
+Appends a codec. The first matching codec is used.
+
+| Argument | Description |
+| --- | --- |
+| `$compressor` | An implementation of `ImageCompressorInterface`. |
+
+### Codecs
+
+Built-in codecs are in `Componenta\Image\Compressor\Codec`. Use a compressor directly when the source format is known.
 
 ```php
-public function __construct(
-    MimeTypeDetectorInterface $detector,
-    iterable $compressors = [],
-    ImageCompressionLimits $limits = new ImageCompressionLimits(),
-);
-public function compress(
-    string|StreamInterface $source,
-    ?ImageCompressionOptions $options = null,
-): CompressedImage;
-public function compressFile(
-    string $path,
-    ?ImageCompressionOptions $options = null,
-): CompressedImage;
-public function canCompress(string|StreamInterface $source): bool;
-public function addCompressor(ImageCompressorInterface $compressor): void;
-```
-
-`addCompressor()` appends a codec. The first registered codec whose `supports()` returns `true` is selected.
-
-`canCompress()` is a preflight check, for example when enabling an operation in a user interface. It reads bytes or a stream, detects the MIME type, and checks whether a registered compressor supports the source. It returns `false` if no suitable codec is available, the source cannot be read or detected, or the input byte limit is exceeded. Non-seekable streams are not consumed. A positive result does not guarantee success: image dimensions, integrity, options and output limits are checked during processing.
-
-`supports()` is a codec-level check for a known source MIME type. For example, `$codec->supports('image/jpeg')` checks format support and required GD codec availability without reading image data. The orchestrator calls `supports()` itself when selecting a codec.
-
-Do not call `canCompress()` routinely before `compress()` or `compressFile()`; the operation performs its own checks. A preflight duplicates source reading and MIME detection.
-
-`compressFile()` reads a local regular file within `maxInputBytes`, closes it and returns `CompressedImage` without modifying the source. URLs, stream wrappers and special files are unsupported; symlinks to regular files are allowed. The caller is responsible for path authorization.
-
-### Direct codec use
-
-Use a codec directly when the format is known:
-
-```php
-$source = file_get_contents('photo.jpg');
-if ($source === false) {
-    throw new \RuntimeException('Unable to read image.');
-}
+use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 
 $codec = new GdJpegCompressor(defaultQuality: 85);
-if ($codec->supports('image/jpeg')) {
-    $image = $codec->compress($source);
-}
+$image = $codec->compress($source);
 ```
 
-All built-in codecs implement `ImageCompressorInterface`. Set constructor defaults with `defaultQuality` for JPEG, WebP and AVIF or `defaultCompressionLevel` for PNG. All codecs accept `limits`.
+Here, `$source` is image bytes or a PSR-7 stream.
 
-### `ImageCompressionOptions`
+Built-in codec constructor arguments:
 
-| Parameter | Formats | Value |
+| Argument | Type | Description |
 | --- | --- | --- |
-| `quality` | JPEG, WebP, AVIF | `int`, 0–100. Encoding quality. |
-| `compressionLevel` | PNG | `int`, 0–9. Compression effort, not image quality. |
-| `avifSpeed` | AVIF | `int`, 0–10. Lower values favor compression over speed. |
-| `onlyIfSmaller` | All | `bool`, defaults to `false`. Return original bytes if successful re-encoding does not reduce size. |
+| `defaultQuality` | `int` | JPEG, WebP, AVIF: quality from 0 to 100. Defaults are listed in the format table. |
+| `defaultCompressionLevel` | `int` | PNG: compression level from 0 to 9, default 6. |
+| `limits` | `ImageCompressionLimits` | Resource limits; defaults to the standard limits. |
 
-Numeric options default to `null`, which uses the codec's defaults; GD selects the default AVIF speed. Unsupported settings and out-of-range values are rejected.
+**Exceptions:** `CompressionConfigurationException`.
 
-With `onlyIfSmaller: true`, encoding is attempted first. Exceeding the output limit still fails, even if the original fits. Returning the original may retain metadata and trailing data; do not enable this option when uploads must be re-encoded. Without it, a smaller result is not guaranteed.
+### [`ImageCompressorInterface`](src/Contract/ImageCompressorInterface.php)
 
-### `CompressedImage`
+Codec contract. Implement it to add a custom format or processing strategy.
 
-| Property | Value |
+#### `compress()`
+
+`compress(string|StreamInterface $source, ?ImageCompressionOptions $options = null): CompressedImage`
+
+Compresses an image in its original format.
+
+| Argument | Description |
 | --- | --- |
-| `content: string` | Result bytes. |
-| `mimeType: string` | MIME type, e.g. `image/webp`. |
-| `extension: string` | Extension without a leading dot, e.g. `webp`. |
-| `size: int` | Size in bytes. |
+| `$source` | Image bytes or a PSR-7 stream. Not a file path. |
+| `$options` | Operation settings. `null` uses codec defaults. |
 
-Create a result with `new CompressedImage($content, $mimeType, $extension)`. All properties are read-only. Content must be nonempty; the MIME type must be a concrete image type without parameters; the extension must be valid and match known types. Unknown types may use a valid custom extension. MIME type and extension are normalized to lowercase. Metadata validation does not validate bytes or authorize a storage path.
+**Returns:** `CompressedImage` — result bytes and metadata.
 
-## Streams and resource limits
+**Exceptions:** `CompressionExceptionInterface`, `CompressionStreamExceptionInterface`.
 
-Seekable streams are read from the beginning and their original position is restored on success or failure. Non-seekable streams are consumed once from the current position; `canCompress()` returns `false` without reading them.
+#### `supports()`
 
-Immutable `ImageCompressionLimits` defaults:
+`supports(string $mimeType): bool`
 
-| Parameter | Default |
-| --- | ---: |
-| `maxInputBytes` | 33,554,432 (32 MiB) |
-| `maxOutputBytes` | 67,108,864 (64 MiB) |
-| `maxPixels` | 16,000,000 |
-| `maxWidth` | 8,192 |
-| `maxHeight` | 8,192 |
+Checks support for a known source MIME type without reading the image. Built-in codecs also check the availability of required GD codecs.
 
-All limits must be positive. The orchestrator enforces input and output byte limits; codecs enforce geometry and their own byte limits. Pass the same limits object to both when constructing manually:
+| Argument | Description |
+| --- | --- |
+| `$mimeType` | Source MIME type, e.g. `image/jpeg`. |
+
+**Returns:** `true` if the format is supported; otherwise `false`.
+
+The orchestrator calls this method itself. It does not validate image content or size limits.
+
+Pass a custom codec to the constructor or register it with `addCompressor()`. When called by the orchestrator it receives image bytes and is responsible for valid output, supported options and processing limits.
+
+### [`ImageCompressionOptions`](src/ImageCompressionOptions.php)
+
+Immutable operation settings.
+
+| Parameter | Formats | Type / default | Description |
+| --- | --- | --- | --- |
+| `quality` | JPEG, WebP, AVIF | `?int` / `null` | Quality from 0 to 100. |
+| `compressionLevel` | PNG | `?int` / `null` | Compression level from 0 to 9; does not change PNG encoding quality. |
+| `avifSpeed` | AVIF | `?int` / `null` | Speed from 0 to 10; lower favors compression over speed. |
+| `onlyIfSmaller` | All | `bool` / `false` | Return the original bytes if recompression does not reduce size. |
+
+`null` uses codec defaults; GD selects the default AVIF speed. Invalid combinations and values are rejected.
+
+**Exceptions:** `CompressionException`.
+
+`onlyIfSmaller: true` does not bypass the encoding output limit. Returning original bytes preserves their metadata and trailing data. Without this option, a smaller result is not guaranteed.
+
+### [`CompressedImage`](src/CompressedImage.php)
+
+Operation result. All properties are read-only.
+
+| Property | Type | Description |
+| --- | --- | --- |
+| `content` | `string` | Image bytes. |
+| `mimeType` | `string` | MIME type, e.g. `image/webp`. |
+| `extension` | `string` | Extension without a leading dot, e.g. `webp`. |
+| `size` | `int` | Size in bytes. |
+
+Construct a custom result: `new CompressedImage($content, $mimeType, $extension)`. Content must be nonempty; the image MIME type must have no parameters; the extension must be valid and match known formats. MIME type and extension are lowercased. Metadata validation does not validate image bytes.
+
+**Exceptions:** `CompressionException`.
+
+### [`ImageCompressionLimits`](src/ImageCompressionLimits.php)
+
+Immutable resource limits. All values must be positive.
+
+| Parameter | Type | Default | Description |
+| --- | --- | --- | --- |
+| `maxInputBytes` | `int` | `33554432` | Maximum input size (32 MiB). |
+| `maxPixels` | `int` | `16000000` | Maximum pixel count. |
+| `maxWidth` | `int` | `8192` | Maximum width. |
+| `maxHeight` | `int` | `8192` | Maximum height. |
+| `maxOutputBytes` | `int` | `67108864` | Maximum output size (64 MiB). |
+
+**Exceptions:** `CompressionConfigurationException`.
+
+When configuring manually, pass the same limits to the orchestrator and codecs:
 
 ```php
 $limits = new ImageCompressionLimits(maxInputBytes: 8 * 1024 * 1024);
@@ -156,21 +246,34 @@ $compressor = new ImageCompressor(
 );
 ```
 
-Limits are not absolute bounds on native memory or processing time. For untrusted uploads, use input validation, process isolation and resource limits.
+The orchestrator limits byte size; codecs also enforce image geometry limits. These limits are not absolute memory or time bounds. Untrusted uploads require additional resource limits and input validation.
 
-## Errors
+## Streams
 
-Catch failures by their interfaces; the categories are independent.
+Seekable streams are read from the beginning, and their original position is restored on success or failure. Non-seekable streams are consumed once from their current position; preflight checks do not consume them.
 
-| Interface | Cause |
+## Exceptions
+
+Exceptions are in `Componenta\Image\Compressor\Exception`. Catch the relevant category by its interface.
+
+| Interface | Description |
 | --- | --- |
-| `CompressionExceptionInterface` | Unsupported formats or options, invalid images, exceeded limits, compression or configuration failures. |
-| `CompressionFileExceptionInterface` | File access, invalid paths or file I/O failures in `compressFile()`. |
-| `CompressionStreamExceptionInterface` | Failure reading or positioning a caller-owned stream. |
+| `CompressionExceptionInterface` | Processing errors, unsupported formats or options, exceeded limits and invalid configuration. |
+| `CompressionFileExceptionInterface` | Path and file I/O failures. |
+| `CompressionStreamExceptionInterface` | Stream reading and positioning failures. |
+| `CompressionStreamPositionRestoreExceptionInterface` | Failed to restore stream position. Extends the stream exception interface. |
 
-File failures are represented by `CompressionFileUnavailableException` (unresolvable or inaccessible file), `CompressionInvalidFileException` (invalid path or file type), and `CompressionFileReadException` (opening, reading or closing failure). PHP cannot always distinguish absence from denied access during path resolution. Exceeding the file input byte limit is a compression error, not a file I/O failure.
+| Concrete exception | Description |
+| --- | --- |
+| `CompressionException` | Operation, option or result failure. |
+| `CompressionConfigurationException` | Invalid configuration. Extends `InvalidArgumentException`. |
+| `CompressionFileUnavailableException` | File is missing or the path is inaccessible. |
+| `CompressionInvalidFileException` | Invalid path or file type. |
+| `CompressionFileReadException` | Failure opening, reading or closing a file. |
+| `CompressionStreamException` | Stream read failure. |
+| `CompressionStreamPositionRestoreException` | Stream position restoration failure. |
 
-`CompressionConfigurationException` implements `CompressionExceptionInterface` and extends `InvalidArgumentException`. `CompressionStreamPositionRestoreExceptionInterface` extends `CompressionStreamExceptionInterface`: the stream position is no longer guaranteed, the original read failure is available in `readFailure`, and the restoration failure through `getPrevious()`. Unlike ordinary read failures, this failure is not suppressed by `canCompress()`.
+Exceeding the file size limit is a processing error, not a file I/O error. A preserved underlying cause is available through `getPrevious()`. On restoration failure, the original read failure is available in `readFailure`.
 
 ```php
 use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
@@ -181,42 +284,20 @@ try {
 } catch (CompressionFileExceptionInterface $error) {
     // Source access failure.
 } catch (CompressionExceptionInterface $error) {
-    // Compression failure.
+    // Image processing failure.
 }
 ```
 
-## Image processing behavior
+## Format limitations
 
-- Built-in codecs process still images only. GIF, APNG, animated WebP and AVIF sequences are unsupported. Structural checks are not complete image validation.
+- Still images only. GIF, APNG, animated WebP and AVIF sequences are unsupported.
 - JPEG EXIF orientation is applied during re-encoding.
-- Metadata, ICC profiles, HDR and original bit depth are not guaranteed to be preserved. Trailing data beyond the JPEG end marker or WebP container is discarded during re-encoding.
-- GD uses seven-bit internal alpha precision; eight-bit PNG alpha samples may change by one. Low AVIF quality can also affect transparency precision.
-- 16-bit PNGs are rejected because GD cannot preserve their bit depth. PNG palettes and transparency color keys are retained where supported by GD.
+- Metadata, ICC profiles, HDR and original bit depth are not guaranteed to be preserved. Trailing data outside JPEG or WebP containers is discarded on re-encoding.
+- 16-bit PNGs are unsupported.
+- PNG alpha values can differ by one; low AVIF quality may also affect alpha precision.
 - AVIF with non-identity primary-image display transforms (rotation, reflection, cropping or non-square pixels) is rejected. AVIF with movie tracks requires the `avif` major brand.
 
-**AVIF in long-lived workers.** Some libgd builds have a [native memory leak during AVIF encoding](https://github.com/libgd/libgd/pull/832). Use a patched build; until then, omit AVIF encoding or run it in isolated, resource-limited processes with a bounded lifetime.
-
-## Custom codecs
-
-Implement `ImageCompressorInterface`:
-
-```php
-interface ImageCompressorInterface
-{
-    /**
-     * @throws CompressionExceptionInterface
-     * @throws CompressionStreamExceptionInterface
-     */
-    public function compress(
-        string|StreamInterface $source,
-        ?ImageCompressionOptions $options = null,
-    ): CompressedImage;
-
-    public function supports(string $mimeType): bool;
-}
-```
-
-Pass the codec to the constructor or call `addCompressor($codec)`. When invoked through the orchestrator, it receives raw bytes rather than the original stream. It must preserve the source format, reject unsupported options and ensure valid output, geometry limits and safe decoding.
+For long-lived workers, use a GD build with the [AVIF encoding memory leak fix](https://github.com/libgd/libgd/pull/832), or isolate AVIF encoding in separate bounded-lifetime processes.
 
 ## Container integration
 
