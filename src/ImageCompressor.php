@@ -7,6 +7,8 @@ namespace Componenta\Image\Compressor;
 use Componenta\Image\Compressor\Exception\CompressionStreamPositionRestoreExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionStreamExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionFileExceptionInterface;
+use Componenta\Image\Compressor\Exception\CompressionFileCloseException;
+use Componenta\Stdlib\StreamReadMode;
 use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Detector\Exception\DetectorExceptionInterface;
@@ -72,18 +74,10 @@ final class ImageCompressor
             return false;
         }
 
-        // A capability probe must not consume a one-shot stream.
-        if ($source instanceof StreamInterface) {
-            try {
-                if (!$source->isSeekable()) {
-                    return false;
-                }
-            } catch (\RuntimeException) {
-                return false;
-            }
-        }
+        // The same seekability decision must govern the actual read.
+        // PreservePosition rejects a one-shot stream before consuming it.
         try {
-            $source = SourceReader::read($source, $this->limits->maxInputBytes);
+            $source = SourceReader::read($source, $this->limits->maxInputBytes, StreamReadMode::PreservePosition);
         } catch (CompressionStreamPositionRestoreExceptionInterface $error) {
             // A failed restoration is a broken ownership guarantee, not a negative capability.
             throw $error;
@@ -94,7 +88,10 @@ final class ImageCompressor
         return $this->canCompressBytes($source);
     }
 
-    /** Check a caller-authorized local file without compressing it. */
+    /**
+     * Check a caller-authorized local file without compressing it.
+     * @throws CompressionFileCloseException If closing the owned file fails.
+     */
     public function canCompressFile(string $path): bool
     {
         if ($this->compressors === []) {
@@ -103,6 +100,8 @@ final class ImageCompressor
 
         try {
             $source = FileReader::read($path, $this->limits->maxInputBytes);
+        } catch (CompressionFileCloseException $error) {
+            throw $error;
         } catch (CompressionFileExceptionInterface|CompressionException) {
             return false;
         }

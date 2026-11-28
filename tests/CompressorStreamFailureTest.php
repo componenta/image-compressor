@@ -134,3 +134,17 @@ test('an input byte limit failure remains a compression failure when restoration
     }
 });
 
+test('a capability probe uses a single seekability decision and restores the caller position', function (): void {
+    $stream = $this->createMock(StreamInterface::class);
+    $stream->method('isReadable')->willReturn(true);
+    $stream->expects($this->once())->method('isSeekable')->willReturn(true);
+    $stream->method('tell')->willReturn(2);
+    $stream->expects($this->once())->method('rewind');
+    $stream->expects($this->once())->method('seek')->with(2);
+    $stream->method('eof')->willReturnOnConsecutiveCalls(false, true);
+    $stream->expects($this->once())->method('read')->willReturn('bytes');
+    $detector = $this->createMock(MimeTypeDetectorInterface::class);
+    $detector->expects($this->once())->method('detectMimeType')->with('bytes')->willReturn(new MimeType('image/jpeg'));
+    $service = new ImageCompressor([new \Componenta\Image\Compressor\\Codec\\GdJpegCompressor()], $detector);
+    expect($service->canCompress($stream))->toBeTrue();
+});

@@ -7,10 +7,12 @@ namespace Componenta\Image\Compressor\Internal;
 use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\Exception\CompressionFileExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionFileReadException;
+use Componenta\Image\Compressor\Exception\CompressionFileCloseException;
 use Componenta\Image\Compressor\Exception\CompressionFileUnavailableException;
 use Componenta\Image\Compressor\Exception\CompressionInvalidFileException;
 use Componenta\Stdlib\Exception\FileExceptionInterface as ReaderExceptionInterface;
 use Componenta\Stdlib\Exception\FileReadException;
+use Componenta\Stdlib\Exception\FileCloseException;
 use Componenta\Stdlib\Exception\FileSizeLimitException;
 use Componenta\Stdlib\Exception\FileUnavailableException;
 use Componenta\Stdlib\Exception\InvalidFileException;
@@ -33,6 +35,12 @@ final class FileReader
             throw new CompressionInvalidFileException($error->getMessage(), previous: $error);
         } catch (FileUnavailableException $error) {
             throw new CompressionFileUnavailableException($error->getMessage(), previous: $error->getPrevious() ?? $error);
+        } catch (FileCloseException $error) {
+            throw new CompressionFileCloseException(
+                $error->getMessage(),
+                previous: $error->getPrevious() ?? $error,
+                readFailure: $error->readFailure,
+            );
         } catch (FileReadException $error) {
             throw new CompressionFileReadException(
                 $error->getMessage(),
