@@ -16,6 +16,8 @@ composer require componenta/image-compressor
 
 Пространство имён: `Componenta\Image\Compressor`.
 
+Встроенные кодеки GD используют [componenta/gd-image-processor](https://github.com/componenta/gd-image-processor), который устанавливается как зависимость. Независимый контракт обработки предоставляет [componenta/image-processing](https://github.com/componenta/image-processing).
+
 ## Быстрый старт
 
 ```php
