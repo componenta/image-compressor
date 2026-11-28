@@ -67,3 +67,19 @@ test('built-in GD codec forwards explicit engine options', function (): void {
     )->willReturn('out');
     expect((new GdWebPCompressor(processor: $processor))->compress('raw', new ImageCompressionOptions(encodingOptions: $encoding))->content)->toBe('out');
 });
+
+
+test('processor compressor rejects invalid result metadata at construction', function (string $extension): void {
+    $processor = $this->createMock(ImageProcessorInterface::class);
+    $processor->expects($this->never())->method('process');
+    $processing = new ImageProcessingOptions('image/png', ['image/png']);
+    expect(fn() => new ProcessorCompressor($processor, $processing, $extension))
+        ->toThrow(\Componenta\Image\Compressor\Exception\CompressionConfigurationException::class);
+})->with(['', '.png', 'jpeg', 'png.php', 'bad/path']);
+
+test('processor compressor normalizes valid extension configuration', function (): void {
+    $processor = $this->createStub(ImageProcessorInterface::class);
+    $processor->method('process')->willReturn('result');
+    $codec = new ProcessorCompressor($processor, new ImageProcessingOptions('image/png', ['image/png']), 'PNG');
+    expect($codec->compress('source')->extension)->toBe('png');
+});

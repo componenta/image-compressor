@@ -10,6 +10,7 @@ use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\ImageCompressionOptions;
 use Componenta\Image\Compressor\ImageCompressorInterface;
 use Componenta\Image\Compressor\Internal\ProcessorAdapter;
+use Componenta\Image\Compressor\Internal\ResultMetadata;
 use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Processing\ImageProcessingOptions;
 use Componenta\Image\Processing\ImageProcessorInterface;
@@ -19,16 +20,22 @@ use Psr\Http\Message\StreamInterface;
 final readonly class ProcessorCompressor implements ImageCompressorInterface
 {
     private ProcessorAdapter $adapter;
+    private string $extension;
 
     /** @throws CompressionConfigurationException */
     public function __construct(
         ImageProcessorInterface $processor,
         private ImageProcessingOptions $processing,
-        private string $extension,
+        string $extension,
         private ImageProcessingLimits $limits = new ImageProcessingLimits(),
     ) {
         if ($processing->allowedSourceMimeTypes !== [$processing->targetMimeType] || $processing->geometry !== null) {
             throw new CompressionConfigurationException('Compression requires one matching source format and no geometry operation.');
+        }
+        try {
+            [, $this->extension] = ResultMetadata::validate($processing->targetMimeType, $extension);
+        } catch (CompressionException $error) {
+            throw new CompressionConfigurationException($error->getMessage(), previous: $error);
         }
         $this->adapter = new ProcessorAdapter($processor);
     }
