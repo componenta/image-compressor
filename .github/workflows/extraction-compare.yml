@@ -31,16 +31,6 @@ jobs:
           path: .comparison-before-core
       - uses: actions/checkout@v7
         with:
-          repository: componenta/image-processing
-          ref: 9409be820da83ff2df9bc4ea07b8f1b1d904afde
-          path: .comparison-after-core
-      - uses: actions/checkout@v7
-        with:
-          repository: componenta/gd-image-processor
-          ref: 2ac48c18aa1db164088569da4718f00996036868
-          path: .comparison-gd
-      - uses: actions/checkout@v7
-        with:
           repository: componenta/file-reader
           ref: 9f59d162ea56aad5a13c696ecb82d28dea6db148
           path: .comparison-file-reader
@@ -65,6 +55,8 @@ jobs:
           extensions: gd, exif
           coverage: none
           tools: composer:v2
+      - name: Prepare current candidate dependencies separately from the historical reference
+        run: bash tests/integration/prepare-dependencies.sh
       - run: php benchmarks/prepare-extraction.php
       - run: composer install --no-dev --no-interaction --prefer-dist
       - run: composer install --working-dir=.regression-baseline --no-dev --no-interaction --prefer-dist

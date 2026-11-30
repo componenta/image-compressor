@@ -10,11 +10,9 @@ $shared = [
     'componenta/mimetype-detector' => ['.comparison-detector', '3.0.0'],
 ];
 
+// The current candidate is prepared by tests/integration/prepare-dependencies.sh.
+// The reference keeps its original, independently pinned package manifests.
 foreach ([
-    $root => [
-        'componenta/image-processing' => ['.comparison-after-core', '1.0.0'],
-        'componenta/gd-image-processor' => ['.comparison-gd', '1.0.0'],
-    ],
     $root . '/.regression-baseline' => [
         'componenta/image-processing' => ['.comparison-before-core', '1.0.0'],
     ],
@@ -26,11 +24,6 @@ foreach ([
     }
     $manifest = json_decode($contents, true, flags: JSON_THROW_ON_ERROR);
     $manifest['repositories'] = [];
-    if ($directory === $root && isset($manifest['require-dev']['componenta/gd-image-processor'])) {
-        $manifest['require']['componenta/gd-image-processor'] = $manifest['require-dev']['componenta/gd-image-processor'];
-        unset($manifest['require-dev']['componenta/gd-image-processor']);
-        ksort($manifest['require']);
-    }
     foreach ($dependencies + $shared as $package => [$location, $version]) {
         $manifest['repositories'][] = [
             'type' => 'path',
