@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Componenta\Detector\Exception\DetectorExceptionInterface;
 use Componenta\Detector\FinfoDetector;
-use Componenta\Detector\MimeType;
+use Componenta\Mime\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Compressor\Codec\GdJpegCompressor;
 use Componenta\Image\Compressor\CompressedImage;
@@ -259,7 +259,7 @@ test('empty compressor registry rejects execution without acquiring a stream or 
 
 test('explicit encoding cannot request a different format even for a custom compressor', function (): void {
     $detector = $this->createStub(MimeTypeDetectorInterface::class);
-    $detector->method('detectMimeType')->willReturn(new \Componenta\Detector\MimeType('image/pjpeg'));
+    $detector->method('detectMimeType')->willReturn(new \Componenta\Mime\MimeType('image/pjpeg'));
     $codec = $this->createMock(\Componenta\Image\Compressor\ImageCompressorInterface::class);
     $codec->method('supports')->willReturn(true);
     $codec->expects($this->never())->method('compress');

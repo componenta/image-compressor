@@ -15,7 +15,7 @@ use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Detector\Exception\DetectorExceptionInterface;
 use Componenta\Detector\FinfoDetector;
-use Componenta\Detector\MimeType;
+use Componenta\Mime\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Compressor\Internal\DefaultCodecs;
 use Componenta\Image\Compressor\Internal\FileReader;

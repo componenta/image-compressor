@@ -6,7 +6,7 @@ namespace Componenta\Image\Compressor\Internal;
 
 use Componenta\Detector\Ext;
 use Componenta\Detector\MimeMap;
-use Componenta\Detector\MimeType;
+use Componenta\Mime\MimeType;
 use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Processing\MimeTypeAliases;
 

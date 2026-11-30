@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Componenta\Detector\MimeType;
+use Componenta\Mime\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionStreamExceptionInterface;

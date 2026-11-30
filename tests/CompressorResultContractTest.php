@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Componenta\Image\Compressor\Tests;
 
-use Componenta\Detector\MimeType;
+use Componenta\Mime\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Compressor\CompressedImage;
 use Componenta\Image\Compressor\Exception\CompressionException;
