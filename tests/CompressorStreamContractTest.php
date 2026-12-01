@@ -35,6 +35,18 @@ final class CompressorStreamContractTest extends TestCase
         self::assertSame(3, $stream->tell());
     }
 
+    public function testExactInputLimitPreservesTheBorrowedStream(): void
+    {
+        $bytes = "a\0bcd";
+        $stream = \GuzzleHttp\Psr7\Utils::streamFor($bytes);
+        $stream->seek(2);
+        $service = $this->service($bytes, new ImageProcessingLimits(maxInputBytes: strlen($bytes)));
+
+        self::assertSame('result', $service->compress($stream)->content);
+        self::assertSame(2, $stream->tell());
+        self::assertSame('bcd', $stream->read(3));
+    }
+
     public function testByteLimitIsEnforcedAndPositionRestoredOnFailure(): void
     {
         $stream = $this->stream('too-large', true, 2);
@@ -44,7 +56,8 @@ final class CompressorStreamContractTest extends TestCase
             $service->compress($stream);
             self::fail('Expected input limit failure.');
         } catch (CompressionException $error) {
-            self::assertStringContainsString('byte limit', $error->getMessage());
+            self::assertSame('Image source exceeds the input byte limit.', $error->getMessage());
+            self::assertInstanceOf(\Componenta\Stdlib\Exception\StreamSizeLimitException::class, $error->getPrevious());
             self::assertSame(2, $stream->tell());
         }
     }
@@ -52,8 +65,13 @@ final class CompressorStreamContractTest extends TestCase
     public function testOversizedStringIsRejectedBeforeDetection(): void
     {
         $service = $this->service('unused', new ImageProcessingLimits(maxInputBytes: 3));
-        $this->expectException(CompressionException::class);
-        $service->compress('too-large');
+        try {
+            $service->compress('too-large');
+            self::fail('Expected input limit failure.');
+        } catch (CompressionException $error) {
+            self::assertSame('Image source exceeds the input byte limit.', $error->getMessage());
+            self::assertNull($error->getPrevious());
+        }
     }
 
     private function service(string $expected, ImageProcessingLimits $limits = new ImageProcessingLimits()): ImageCompressor

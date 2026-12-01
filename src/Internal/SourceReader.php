@@ -9,10 +9,10 @@ use Componenta\Image\Compressor\Exception\CompressionExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionStreamException;
 use Componenta\Image\Compressor\Exception\CompressionStreamExceptionInterface;
 use Componenta\Image\Compressor\Exception\CompressionStreamPositionRestoreException;
+use Componenta\Image\Processing\Internal\ImageSourceReader;
 use Componenta\Stdlib\Exception\StreamExceptionInterface as ReaderExceptionInterface;
 use Componenta\Stdlib\Exception\StreamPositionRestoreException as ReaderRestoreException;
 use Componenta\Stdlib\Exception\StreamSizeLimitException;
-use Componenta\Stdlib\StreamReader;
 use Componenta\Stdlib\StreamReadMode;
 use Psr\Http\Message\StreamInterface;
 
@@ -29,21 +29,14 @@ final class SourceReader
         StreamReadMode $mode = StreamReadMode::Auto,
     ): string
     {
-        if (is_string($source)) {
-            if (strlen($source) > $maxBytes) {
-                throw new CompressionException('Image source exceeds the input byte limit.');
-            }
-            return $source;
-        }
-
         try {
-            return StreamReader::read($source, $maxBytes, $mode);
+            return ImageSourceReader::read($source, $maxBytes, $mode);
         } catch (ReaderExceptionInterface|\RuntimeException $error) {
-            throw self::translate($error);
+            throw self::translate($error, is_string($source));
         }
     }
 
-    private static function translate(\Throwable $error): \Throwable
+    private static function translate(\Throwable $error, bool $stringSource = false): \Throwable
     {
         if ($error instanceof ReaderRestoreException) {
             return new CompressionStreamPositionRestoreException(
@@ -52,7 +45,10 @@ final class SourceReader
             );
         }
         if ($error instanceof StreamSizeLimitException) {
-            return new CompressionException('Image source exceeds the input byte limit.', previous: $error);
+            return new CompressionException(
+                'Image source exceeds the input byte limit.',
+                previous: $stringSource ? null : $error,
+            );
         }
         if ($error instanceof ReaderExceptionInterface) {
             $previous = $error->getPrevious();
