@@ -10,7 +10,7 @@ $shared = [
     'componenta/mimetype-detector' => ['.comparison-detector', '3.0.0'],
 ];
 
-// The current candidate is prepared by tests/integration/prepare-dependencies.sh.
+// The current candidate uses the published dependencies selected by Composer.
 // The reference keeps its original, independently pinned package manifests.
 foreach ([
     $root . '/.regression-baseline' => [

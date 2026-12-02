@@ -18,8 +18,9 @@ final readonly class GdWebPCompressorFactory
      */
     public function __invoke(ContainerValue $container): GdWebPCompressor
     {
-        $limits = $container->find(ImageProcessingLimits::class, type: ImageProcessingLimits::class)
-            ?? new ImageProcessingLimits();
+        $limits = $container->has(ImageProcessingLimits::class)
+            ? $container->get(ImageProcessingLimits::class, ImageProcessingLimits::class)
+            : new ImageProcessingLimits();
 
         return new GdWebPCompressor(limits: $limits);
     }

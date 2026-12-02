@@ -18,8 +18,9 @@ final readonly class GdJpegCompressorFactory
      */
     public function __invoke(ContainerValue $container): GdJpegCompressor
     {
-        $limits = $container->find(ImageProcessingLimits::class, type: ImageProcessingLimits::class)
-            ?? new ImageProcessingLimits();
+        $limits = $container->has(ImageProcessingLimits::class)
+            ? $container->get(ImageProcessingLimits::class, ImageProcessingLimits::class)
+            : new ImageProcessingLimits();
 
         return new GdJpegCompressor(limits: $limits);
     }

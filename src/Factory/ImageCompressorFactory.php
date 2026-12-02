@@ -10,8 +10,8 @@ use Componenta\Detector\FinfoDetector;
 use Componenta\Detector\Exception\DetectorConfigurationException;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Compressor\ImageCompressor;
-use Componenta\Image\Processing\ImageProcessingLimits;
 use Componenta\Image\Compressor\Internal\DefaultCodecs;
+use Componenta\Image\Processing\ImageProcessingLimits;
 use Psr\Container\ContainerExceptionInterface;
 
 final readonly class ImageCompressorFactory
@@ -23,10 +23,12 @@ final readonly class ImageCompressorFactory
      */
     public function __invoke(ContainerValue $container): ImageCompressor
     {
-        $detector = $container->find(MimeTypeDetectorInterface::class, type: MimeTypeDetectorInterface::class)
-            ?? new FinfoDetector();
-        $limits = $container->find(ImageProcessingLimits::class, type: ImageProcessingLimits::class)
-            ?? new ImageProcessingLimits();
+        $detector = $container->has(MimeTypeDetectorInterface::class)
+            ? $container->get(MimeTypeDetectorInterface::class, MimeTypeDetectorInterface::class)
+            : new FinfoDetector();
+        $limits = $container->has(ImageProcessingLimits::class)
+            ? $container->get(ImageProcessingLimits::class, ImageProcessingLimits::class)
+            : new ImageProcessingLimits();
 
         return new ImageCompressor(
             compressors: DefaultCodecs::create($limits, $container),

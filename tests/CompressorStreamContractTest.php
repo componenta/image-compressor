@@ -19,7 +19,7 @@ final class CompressorStreamContractTest extends TestCase
     public function testOneShotStreamIsReadOnlyOnceAndProbeDoesNotConsumeIt(): void
     {
         $stream = $this->stream('image-bytes', false, 0);
-        $service = $this->service('image-bytes');
+        $service = $this->service('image-bytes', detections: 1);
         self::assertFalse($service->canCompress($stream));
         self::assertSame('result', $service->compress($stream)->content);
         self::assertTrue($stream->eof());
@@ -28,38 +28,59 @@ final class CompressorStreamContractTest extends TestCase
     public function testSeekableStreamIsReadFromStartAndPositionIsPreserved(): void
     {
         $stream = $this->stream('image-bytes', true, 3);
-        $service = $this->service('image-bytes');
+        $service = $this->service('image-bytes', detections: 2);
         self::assertTrue($service->canCompress($stream));
         self::assertSame(3, $stream->tell());
         self::assertSame('result', $service->compress($stream)->content);
         self::assertSame(3, $stream->tell());
     }
 
+    public function testExactInputLimitPreservesTheBorrowedStream(): void
+    {
+        $bytes = "a\0bcd";
+        $stream = \GuzzleHttp\Psr7\Utils::streamFor($bytes);
+        $stream->seek(2);
+        $service = $this->service($bytes, 1, new ImageProcessingLimits(maxInputBytes: strlen($bytes)));
+
+        self::assertSame('result', $service->compress($stream)->content);
+        self::assertSame(2, $stream->tell());
+        self::assertSame('bcd', $stream->read(3));
+    }
+
     public function testByteLimitIsEnforcedAndPositionRestoredOnFailure(): void
     {
         $stream = $this->stream('too-large', true, 2);
-        $service = $this->service('unused', new ImageProcessingLimits(maxInputBytes: 3));
+        $service = $this->service('unused', 0, new ImageProcessingLimits(maxInputBytes: 3));
         self::assertFalse($service->canCompress($stream));
         try {
             $service->compress($stream);
             self::fail('Expected input limit failure.');
         } catch (CompressionException $error) {
-            self::assertStringContainsString('byte limit', $error->getMessage());
+            self::assertSame('Image source exceeds the input byte limit.', $error->getMessage());
+            self::assertInstanceOf(\Componenta\Stdlib\Exception\StreamSizeLimitException::class, $error->getPrevious());
             self::assertSame(2, $stream->tell());
         }
     }
 
     public function testOversizedStringIsRejectedBeforeDetection(): void
     {
-        $service = $this->service('unused', new ImageProcessingLimits(maxInputBytes: 3));
-        $this->expectException(CompressionException::class);
-        $service->compress('too-large');
+        $service = $this->service('unused', 0, new ImageProcessingLimits(maxInputBytes: 3));
+        try {
+            $service->compress('too-large');
+            self::fail('Expected input limit failure.');
+        } catch (CompressionException $error) {
+            self::assertSame('Image source exceeds the input byte limit.', $error->getMessage());
+            self::assertNull($error->getPrevious());
+        }
     }
 
-    private function service(string $expected, ImageProcessingLimits $limits = new ImageProcessingLimits()): ImageCompressor
-    {
+    private function service(
+        string $expected,
+        int $detections,
+        ImageProcessingLimits $limits = new ImageProcessingLimits(),
+    ): ImageCompressor {
         $detector = $this->createMock(MimeTypeDetectorInterface::class);
-        $detector->method('detectMimeType')->willReturnCallback(
+        $detector->expects($this->exactly($detections))->method('detectMimeType')->willReturnCallback(
             static function (string|StreamInterface $content) use ($expected): MimeType {
                 self::assertSame($expected, $content);
 
@@ -68,7 +89,7 @@ final class CompressorStreamContractTest extends TestCase
         );
         $handler = $this->createMock(ImageCompressorInterface::class);
         $handler->method('supports')->with('image/jpeg')->willReturn(true);
-        $handler->method('compress')->willReturnCallback(
+        $handler->expects($detections === 0 ? $this->never() : $this->once())->method('compress')->willReturnCallback(
             static function (string|StreamInterface $source, ?\Componenta\Image\Compressor\ImageCompressionOptions $options = null) use ($expected): CompressedImage {
                 self::assertSame($expected, $source);
 
@@ -83,7 +104,7 @@ final class CompressorStreamContractTest extends TestCase
 
     private function stream(string $bytes, bool $seekable, int $position): StreamInterface
     {
-        $stream = $this->createMock(StreamInterface::class);
+        $stream = $this->createStub(StreamInterface::class);
         $stream->method('isReadable')->willReturn(true);
         $stream->method('isSeekable')->willReturn($seekable);
         $stream->method('tell')->willReturnCallback(static function () use (&$position): int {

@@ -31,7 +31,7 @@ test('GD compressor uses the supplied processor contract and the same limits', f
 test('GD compressor translates custom processing failures through the exception interface', function (): void {
     $failure = new class('codec failure') extends RuntimeException implements ImageProcessingExceptionInterface {};
     $processor = $this->createMock(ImageProcessorInterface::class);
-    $processor->method('process')->willThrowException($failure);
+    $processor->expects($this->once())->method('process')->willThrowException($failure);
     try {
         (new GdJpegCompressor(processor: $processor))->compress('original');
         $this->fail('Expected compression failure.');

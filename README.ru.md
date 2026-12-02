@@ -269,7 +269,7 @@ $image = $codec->compress($source);
 | `maxHeight` | `int` | `8192` | Максимальная высота. |
 | `maxOutputBytes` | `int` | `67108864` | Максимальный выходной размер (64 МиБ). |
 
-**Исключения:** `CompressionConfigurationException`.
+Недопустимые значения лимитов приводят к `InvalidArgumentException`.
 
 При ручной настройке передавайте один объект ограничений оркестратору и обработчикам:
 

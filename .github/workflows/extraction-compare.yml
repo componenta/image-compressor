@@ -9,7 +9,6 @@ on:
       - 'benchmarks/**'
       - 'src/**'
       - 'composer.json'
-      - 'tests/integration/prepare-dependencies.sh'
 
 permissions:
   contents: read
@@ -55,9 +54,10 @@ jobs:
           extensions: gd, exif
           coverage: none
           tools: composer:v2
-      - name: Prepare current candidate dependencies separately from the historical reference
-        run: bash tests/integration/prepare-dependencies.sh
-      - run: php benchmarks/prepare-extraction.php
+      - name: Prepare historical reference dependencies
+        run: php benchmarks/prepare-extraction.php
+      - name: Include GD in candidate benchmark installation
+        run: composer require 'componenta/gd-image-processor:^1.0' --no-update --no-interaction
       - run: composer install --no-dev --no-interaction --prefer-dist
       - run: composer install --working-dir=.regression-baseline --no-dev --no-interaction --prefer-dist
       - name: Verify installed package layout
