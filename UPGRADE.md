@@ -4,7 +4,7 @@
 
 - The package now uses the PSR-4 namespace `Componenta\Image\Compressor`. Import the orchestrator, codec interface, result, options and config provider from that namespace. Import codecs from `Componenta\Image\Compressor\Codec`, exceptions and their interfaces from `Componenta\Image\Compressor\Exception`, and factories from `Componenta\Image\Compressor\Factory`. Apply the same changes to DI service IDs. Use `Componenta\Image\Processing\ImageProcessingLimits` for shared limits and as the DI service ID for configured limits.
 
-- Require Componenta Config 4, Image Processing 1.1 and MIME Type Detector 3. Custom detectors return `?Componenta\Mime\MimeType`. The optional GD implementation requires EXIF.
+- Require Componenta Config 4, Image Processing 1.0 and MIME Type Detector 3. Custom detectors return `?Componenta\Mime\MimeType`. The optional GD implementation requires EXIF.
 - Built-in GD codecs reject unsupported source formats, unavailable codecs, declared animation and input limits; constructor defaults are validated immediately.
 - PNG options use `compressionLevel: 0..9`, not `quality`. For the old mapping, use `9 - (int) round($oldQuality / 100 * 9)`.
 - `ImageCompressionOptions` adds `compressionLevel`, `avifSpeed` and `onlyIfSmaller`. Same-format results are enforced.
