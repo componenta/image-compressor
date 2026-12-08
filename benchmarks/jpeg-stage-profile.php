@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Componenta\Detector\FinfoDetector;
-use Componenta\Detector\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Psr\Http\Message\StreamInterface;
 
@@ -33,6 +32,12 @@ if ($actualVersion !== $version) {
 class_alias($namespace . 'ImageCompressorInterface', 'ProfileCompressorContract');
 class_alias($optionsClass, 'ProfileCompressionOptions');
 class_alias($namespace . 'CompressedImage', 'ProfileCompressedImage');
+
+$mimeType = (new ReflectionMethod(MimeTypeDetectorInterface::class, 'detectMimeType'))->getReturnType();
+if (!$mimeType instanceof ReflectionNamedType || !$mimeType->allowsNull()
+    || !class_alias($mimeType->getName(), 'ProfileDetectedMimeType')) {
+    throw new RuntimeException('Unexpected MIME detector return type in the benchmark.');
+}
 
 final class JpegStageProfile
 {
@@ -73,7 +78,7 @@ $profile = new JpegStageProfile();
 $detector = new class(new FinfoDetector(), $profile) implements MimeTypeDetectorInterface {
     public function __construct(private MimeTypeDetectorInterface $detector, private JpegStageProfile $profile) {}
 
-    public function detectMimeType(string|StreamInterface $content): ?MimeType
+    public function detectMimeType(string|StreamInterface $content): ?ProfileDetectedMimeType
     {
         return $this->profile->measure('detect', fn() => $this->detector->detectMimeType($content));
     }
