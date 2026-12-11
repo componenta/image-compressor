@@ -34,7 +34,7 @@ if (($argv[1] ?? '') === 'fixture') {
     }
 
     if ($format === 'jpeg-exif') {
-        // Orientation 1 keeps the expected dimensions identical in both versions.
+        // Orientation 1 preserves the fixture dimensions.
         // A genuine EXIF APP1 segment activates the metadata-reading path.
         $bytes = file_get_contents($path);
         if ($bytes === false) {
@@ -62,20 +62,10 @@ if (($argv[1] ?? '') !== 'run' || count($argv) !== 6) {
 [, , $autoload, $path, $target, $version] = $argv;
 require $autoload;
 
-$current = class_exists(ImageCompressor::class);
-$serviceClass = $current ? ImageCompressor::class : \Componenta\Image\ImageCompressor::class;
-$optionsClass = $current ? ImageCompressionOptions::class : \Componenta\Image\ImageCompressionOptions::class;
-$jpegClass = $current ? GdJpegCompressor::class : \Componenta\Image\GdJpegCompressor::class;
-$pngClass = $current ? GdPngCompressor::class : \Componenta\Image\GdPngCompressor::class;
-$webpClass = $current ? GdWebPCompressor::class : \Componenta\Image\GdWebPCompressor::class;
-$avifClass = $current ? GdAvifCompressor::class : \Componenta\Image\GdAvifCompressor::class;
-$file = (new ReflectionClass($serviceClass))->getFileName();
-$baseline = is_string($file) && str_contains($file, '/.benchmark-baseline/');
-$actualVersion = match (true) {
-    $baseline => 'v1',
-    is_string($file) && str_contains($file, '/.regression-baseline/') => 'reference',
-    default => 'v2',
-};
+$file = (new ReflectionClass(ImageCompressor::class))->getFileName();
+$actualVersion = is_string($file) && str_contains($file, '/.regression-baseline/')
+    ? 'reference'
+    : 'v2';
 if ($actualVersion !== $version) {
     throw new RuntimeException('Wrong library resolved for RSS measurement: ' . $file);
 }
@@ -84,20 +74,15 @@ $source = file_get_contents($path);
 if ($source === false) {
     throw new RuntimeException('Unable to read fixture.');
 }
-$service = new $serviceClass(detector: new FinfoDetector(), compressors: [
-    new $jpegClass(), new $pngClass(), new $webpClass(), new $avifClass(),
+$service = new ImageCompressor(detector: new FinfoDetector(), compressors: [
+    new GdJpegCompressor(), new GdPngCompressor(), new GdWebPCompressor(), new GdAvifCompressor(),
 ]);
 $cpuStart = getrusage();
 $started = hrtime(true);
-if ($baseline) {
-    $quality = $target === 'png' ? 33 : 80;
-    $result = $service->compress($source, new $optionsClass(quality: $quality));
-} else {
-    $options = $target === 'png'
-        ? new $optionsClass(compressionLevel: 6)
-        : new $optionsClass(quality: 80);
-    $result = $service->compress($source, $options);
-}
+$options = $target === 'png'
+    ? new ImageCompressionOptions(compressionLevel: 6)
+    : new ImageCompressionOptions(quality: 80);
+$result = $service->compress($source, $options);
 $elapsed = (hrtime(true) - $started) / 1e6;
 $usage = getrusage();
 $cpuMs = ($usage['ru_utime.tv_sec'] - $cpuStart['ru_utime.tv_sec']

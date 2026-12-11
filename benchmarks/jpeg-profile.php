@@ -12,11 +12,7 @@ if (count($argv) !== 5) {
 }
 [, $autoload, $path, $version, $mode] = $argv;
 require $autoload;
-$modern = class_exists(ImageCompressor::class);
-$serviceClass = $modern ? ImageCompressor::class : \Componenta\Image\ImageCompressor::class;
-$codecClass = $modern ? GdJpegCompressor::class : \Componenta\Image\GdJpegCompressor::class;
-$optionsClass = $modern ? ImageCompressionOptions::class : \Componenta\Image\ImageCompressionOptions::class;
-$file = (new ReflectionClass($serviceClass))->getFileName();
+$file = (new ReflectionClass(ImageCompressor::class))->getFileName();
 $actualVersion = is_string($file) && str_contains($file, '/.regression-baseline/') ? 'reference' : 'v2';
 if ($actualVersion !== $version) {
     throw new RuntimeException('Unexpected profiling library: ' . $file);
@@ -25,10 +21,10 @@ $raw = file_get_contents($path);
 if (!is_string($raw)) {
     throw new RuntimeException('Unable to read JPEG fixture.');
 }
-$codec = new $codecClass();
-$options = new $optionsClass(quality: 80);
+$codec = new GdJpegCompressor();
+$options = new ImageCompressionOptions(quality: 80);
 $detector = new FinfoDetector();
-$service = new $serviceClass(detector: $detector, compressors: [$codec]);
+$service = new ImageCompressor(detector: $detector, compressors: [$codec]);
 
 // Separate process for each mode to avoid warming a codec in one measurement
 // before another. All setup, validation and hashing are outside timed regions.

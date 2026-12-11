@@ -4,6 +4,15 @@ declare(strict_types=1);
 
 use Componenta\Detector\FinfoDetector;
 use Componenta\Detector\MimeTypeDetectorInterface;
+use Componenta\Image\Compressor\Codec\GdAvifCompressor;
+use Componenta\Image\Compressor\Codec\GdJpegCompressor;
+use Componenta\Image\Compressor\Codec\GdPngCompressor;
+use Componenta\Image\Compressor\Codec\GdWebPCompressor;
+use Componenta\Image\Compressor\CompressedImage;
+use Componenta\Image\Compressor\ImageCompressionOptions;
+use Componenta\Image\Compressor\ImageCompressor;
+use Componenta\Image\Compressor\ImageCompressorInterface;
+use Componenta\Mime\MimeType;
 use Psr\Http\Message\StreamInterface;
 
 if (count($argv) !== 4 && count($argv) !== 5) {
@@ -16,27 +25,10 @@ if (!in_array($composition, ['single', 'all'], true)) {
 }
 require $autoload;
 
-$modern = class_exists(\Componenta\Image\Compressor\ImageCompressor::class);
-$namespace = $modern ? 'Componenta\\Image\\Compressor\\' : 'Componenta\\Image\\';
-$serviceClass = $namespace . 'ImageCompressor';
-$codecNamespace = $modern ? $namespace . 'Codec\\' : $namespace;
-$codecClass = $codecNamespace . 'GdJpegCompressor';
-$optionsClass = $namespace . 'ImageCompressionOptions';
-$file = (new ReflectionClass($serviceClass))->getFileName();
+$file = (new ReflectionClass(ImageCompressor::class))->getFileName();
 $actualVersion = is_string($file) && str_contains($file, '/.regression-baseline/') ? 'reference' : 'v2';
 if ($actualVersion !== $version) {
     throw new RuntimeException('Unexpected profiling library: ' . $file);
-}
-
-// Adapt the two public namespace layouts without altering either implementation.
-class_alias($namespace . 'ImageCompressorInterface', 'ProfileCompressorContract');
-class_alias($optionsClass, 'ProfileCompressionOptions');
-class_alias($namespace . 'CompressedImage', 'ProfileCompressedImage');
-
-$mimeType = (new ReflectionMethod(MimeTypeDetectorInterface::class, 'detectMimeType'))->getReturnType();
-if (!$mimeType instanceof ReflectionNamedType || !$mimeType->allowsNull()
-    || !class_alias($mimeType->getName(), 'ProfileDetectedMimeType')) {
-    throw new RuntimeException('Unexpected MIME detector return type in the benchmark.');
 }
 
 final class JpegStageProfile
@@ -78,20 +70,20 @@ $profile = new JpegStageProfile();
 $detector = new class(new FinfoDetector(), $profile) implements MimeTypeDetectorInterface {
     public function __construct(private MimeTypeDetectorInterface $detector, private JpegStageProfile $profile) {}
 
-    public function detectMimeType(string|StreamInterface $content): ?ProfileDetectedMimeType
+    public function detectMimeType(string|StreamInterface $content): ?MimeType
     {
         return $this->profile->measure('detect', fn() => $this->detector->detectMimeType($content));
     }
 };
-$codec = new class(new $codecClass(), $profile) implements ProfileCompressorContract {
-    public function __construct(private ProfileCompressorContract $codec, private JpegStageProfile $profile) {}
+$codec = new class(new GdJpegCompressor(), $profile) implements ImageCompressorInterface {
+    public function __construct(private ImageCompressorInterface $codec, private JpegStageProfile $profile) {}
 
     public function supports(string $mimeType): bool
     {
         return $this->profile->measure('supports', fn() => $this->codec->supports($mimeType));
     }
 
-    public function compress(string|StreamInterface $source, ?ProfileCompressionOptions $options = null): ProfileCompressedImage
+    public function compress(string|StreamInterface $source, ?ImageCompressionOptions $options = null): CompressedImage
     {
         return $this->profile->measure('codec', fn() => $this->codec->compress($source, $options));
     }
@@ -100,13 +92,12 @@ $codecs = [$codec];
 if ($composition === 'all') {
     // Match rss-probe.php: the three other codecs are constructed even
     // though the first registered JPEG codec handles this input.
-    foreach (['GdPngCompressor', 'GdWebPCompressor', 'GdAvifCompressor'] as $name) {
-        $class = $codecNamespace . $name;
-        $codecs[] = new $class();
-    }
+    $codecs[] = new GdPngCompressor();
+    $codecs[] = new GdWebPCompressor();
+    $codecs[] = new GdAvifCompressor();
 }
-$service = new $serviceClass(detector: $detector, compressors: $codecs);
-$result = $profile->measure('service', fn() => $service->compress($raw, new $optionsClass(quality: 80)));
+$service = new ImageCompressor(detector: $detector, compressors: $codecs);
+$result = $profile->measure('service', fn() => $service->compress($raw, new ImageCompressionOptions(quality: 80)));
 $input = getimagesizefromstring($raw);
 $output = getimagesizefromstring($result->content);
 if ($input === false || $output === false || $input[0] !== $output[0] || $input[1] !== $output[1]) {
