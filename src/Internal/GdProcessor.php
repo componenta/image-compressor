@@ -5,22 +5,21 @@ declare(strict_types=1);
 namespace Componenta\Image\Compressor\Internal;
 
 use Componenta\Image\Compressor\Exception\CompressionException;
-use Componenta\Image\Gd\GdEncodingOptions;
+use Componenta\Image\Gd\GdCodecOptions;
 use Componenta\Image\Gd\GdProcessor as SharedProcessor;
 use Componenta\Image\Processing\ImageEncodingOptionsInterface;
 use Componenta\Image\Processing\ImageProcessingLimits;
-use Componenta\Image\Processing\ImageProcessingOptions;
 use Componenta\Image\Processing\ImageProcessorInterface;
 use Psr\Http\Message\StreamInterface;
 
-/** @internal Composition of GD encoding settings and the engine-neutral adapter. */
+/** @internal Connect the optional GD codecs to the package adapter. */
 final readonly class GdProcessor
 {
     private ?ProcessorAdapter $adapter;
 
     public function __construct(?ImageProcessorInterface $processor = null)
     {
-        $this->adapter = class_exists(GdEncodingOptions::class)
+        $this->adapter = class_exists(GdCodecOptions::class)
             ? new ProcessorAdapter($processor ?? new SharedProcessor())
             : null;
     }
@@ -45,20 +44,10 @@ final readonly class GdProcessor
         if ($this->adapter === null) {
             throw new CompressionException('GD image processor is not installed.');
         }
-        if ($encodingOptions !== null && $encodingOptions->targetMimeType !== $target) {
+        $options = GdCodecOptions::create($allowed, $target, $quality, $avifSpeed, $encodingOptions);
+        if ($options === null) {
             throw new CompressionException('Encoding options must match the codec target format.');
         }
-        $encoding = $encodingOptions ?? new GdEncodingOptions(
-            $target,
-            quality: $target === 'image/png' ? null : $quality,
-            compressionLevel: $target === 'image/png' ? $quality : null,
-            avifSpeed: $avifSpeed,
-        );
-        return $this->adapter->process(
-            $source,
-            new ImageProcessingOptions($encoding, $allowed),
-            $limits,
-            $onlyIfSmaller,
-        );
+        return $this->adapter->process($source, $options, $limits, $onlyIfSmaller);
     }
 }
