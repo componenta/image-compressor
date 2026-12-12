@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Componenta\Image\Compressor\Exception;
 
+use Componenta\Image\Processing\ImageEncodingValidator;
+
 class CompressionException extends \RuntimeException implements CompressionExceptionInterface
 {
     public static function undetectableSourceType(): self
@@ -18,6 +20,6 @@ class CompressionException extends \RuntimeException implements CompressionExcep
 
     public static function invalidQuality(int $quality): self
     {
-        return new self(sprintf('Image quality must be between 0 and 100, %d given.', $quality));
+        return new self(ImageEncodingValidator::invalidQualityMessage($quality));
     }
 }

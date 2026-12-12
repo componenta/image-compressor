@@ -6,6 +6,7 @@ namespace Componenta\Image\Compressor;
 
 use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Processing\ImageEncodingOptionsInterface;
+use Componenta\Image\Processing\ImageEncodingValidator;
 
 final readonly class ImageCompressionOptions
 {
@@ -17,20 +18,9 @@ final readonly class ImageCompressionOptions
         public bool $onlyIfSmaller = false,
         public ?ImageEncodingOptionsInterface $encodingOptions = null,
     ) {
-        if ($encodingOptions !== null && ($quality !== null || $compressionLevel !== null || $avifSpeed !== null)) {
-            throw new CompressionException('Explicit encoding options cannot be combined with convenience encoding settings.');
-        }
-        if ($quality !== null && ($quality < 0 || $quality > 100)) {
-            throw CompressionException::invalidQuality($quality);
-        }
-        if ($compressionLevel !== null && ($compressionLevel < 0 || $compressionLevel > 9)) {
-            throw new CompressionException('PNG compression level must be between 0 and 9.');
-        }
-        if ($avifSpeed !== null && ($avifSpeed < 0 || $avifSpeed > 10)) {
-            throw new CompressionException('AVIF speed must be between 0 and 10.');
-        }
-        if ($compressionLevel !== null && ($quality !== null || $avifSpeed !== null)) {
-            throw new CompressionException('PNG compression level cannot be combined with lossy codec settings.');
+        $error = ImageEncodingValidator::firstError($quality, $compressionLevel, $avifSpeed, $encodingOptions);
+        if ($error !== null) {
+            throw new CompressionException($error);
         }
     }
 }
