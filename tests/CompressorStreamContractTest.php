@@ -7,10 +7,15 @@ namespace Componenta\Image\Compressor\Tests;
 use Componenta\Mime\MimeType;
 use Componenta\Detector\MimeTypeDetectorInterface;
 use Componenta\Image\Compressor\Exception\CompressionException;
+use Componenta\Image\Compressor\Exception\CompressionStreamException;
+use Componenta\Image\Compressor\Exception\CompressionStreamPositionRestoreException;
 use Componenta\Image\Compressor\CompressedImage;
 use Componenta\Image\Compressor\ImageCompressor;
 use Componenta\Image\Compressor\ImageCompressorInterface;
 use Componenta\Image\Processing\ImageProcessingLimits;
+use Componenta\Stdlib\Exception\StreamSizeLimitException;
+use GuzzleHttp\Psr7\FnStream;
+use GuzzleHttp\Psr7\Utils;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\StreamInterface;
 
@@ -38,7 +43,7 @@ final class CompressorStreamContractTest extends TestCase
     public function testExactInputLimitPreservesTheBorrowedStream(): void
     {
         $bytes = "a\0bcd";
-        $stream = \GuzzleHttp\Psr7\Utils::streamFor($bytes);
+        $stream = Utils::streamFor($bytes);
         $stream->seek(2);
         $service = $this->service($bytes, 1, new ImageProcessingLimits(maxInputBytes: strlen($bytes)));
 
@@ -57,8 +62,49 @@ final class CompressorStreamContractTest extends TestCase
             self::fail('Expected input limit failure.');
         } catch (CompressionException $error) {
             self::assertSame('Image source exceeds the input byte limit.', $error->getMessage());
-            self::assertInstanceOf(\Componenta\Stdlib\Exception\StreamSizeLimitException::class, $error->getPrevious());
+            self::assertInstanceOf(StreamSizeLimitException::class, $error->getPrevious());
             self::assertSame(2, $stream->tell());
+        }
+    }
+
+    public function testInputLimitAndPositionFailureRetainBothCauses(): void
+    {
+        $service = $this->service('unused', 0, new ImageProcessingLimits(maxInputBytes: 3));
+        $body = Utils::streamFor('too-large');
+        $body->seek(2);
+        $restore = new \RuntimeException('Seek failed');
+        $stream = FnStream::decorate($body, [
+            'seek' => static function (int $offset) use ($restore): never {
+                self::assertSame(2, $offset);
+                throw $restore;
+            },
+        ]);
+
+        try {
+            $service->compress($stream);
+            self::fail('Expected both reading and restoration to fail.');
+        } catch (CompressionStreamPositionRestoreException $failure) {
+            self::assertSame($restore, $failure->getPrevious());
+            self::assertInstanceOf(CompressionException::class, $failure->readFailure);
+            self::assertSame('Image source exceeds the input byte limit.', $failure->readFailure->getMessage());
+            self::assertInstanceOf(StreamSizeLimitException::class, $failure->readFailure->getPrevious());
+        }
+    }
+
+    public function testTheOriginalFacadeFailureIsNotWrappedAgain(): void
+    {
+        $service = $this->service('unused', 0);
+        foreach ([new CompressionException('source'), new CompressionStreamException('read')] as $cause) {
+            $stream = FnStream::decorate(Utils::streamFor('bytes'), [
+                'read' => static fn (): never => throw $cause,
+            ]);
+
+            try {
+                $service->compress($stream);
+                self::fail('Expected the original image exception.');
+            } catch (\RuntimeException $failure) {
+                self::assertSame($cause, $failure);
+            }
         }
     }
 
