@@ -23,12 +23,8 @@ final readonly class ImageCompressorFactory
      */
     public function __invoke(ContainerValue $container): ImageCompressor
     {
-        $detector = $container->has(MimeTypeDetectorInterface::class)
-            ? $container->get(MimeTypeDetectorInterface::class, MimeTypeDetectorInterface::class)
-            : new FinfoDetector();
-        $limits = $container->has(ImageProcessingLimits::class)
-            ? $container->get(ImageProcessingLimits::class, ImageProcessingLimits::class)
-            : new ImageProcessingLimits();
+        $detector = $container->findService(MimeTypeDetectorInterface::class) ?? new FinfoDetector();
+        $limits = $container->findService(ImageProcessingLimits::class) ?? new ImageProcessingLimits();
 
         return new ImageCompressor(
             compressors: DefaultCodecs::create($limits, $container),

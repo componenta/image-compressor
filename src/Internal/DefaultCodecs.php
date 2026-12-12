@@ -31,9 +31,7 @@ final class DefaultCodecs
             GdWebPCompressor::class,
             GdAvifCompressor::class,
         ] as $class) {
-            $codec = $container !== null && $container->has($class)
-                ? $container->get($class, ImageCompressorInterface::class)
-                : new $class(limits: $limits);
+            $codec = $container?->findService($class, ImageCompressorInterface::class) ?? new $class(limits: $limits);
 
             // Preserve explicitly substituted codecs. Only built-in codecs are
             // filtered using their advertised GD capabilities.
