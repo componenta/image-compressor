@@ -12,6 +12,7 @@ use Componenta\Image\Compressor\Exception\CompressionException;
 use Componenta\Image\Compressor\Factory\ImageCompressorFactory;
 use Componenta\Image\Compressor\Tests\Support\ImageFixtureEncoder;
 use Componenta\Image\Processing\ImageProcessingLimits;
+use Componenta\Image\Processing\ImageProcessorInterface;
 use Componenta\Image\Compressor\ImageCompressor;
 use Componenta\Image\Compressor\ImageCompressorInterface;
 use Componenta\Image\Compressor\ImageCompressionOptions;
@@ -89,6 +90,34 @@ test('container factory preserves a custom replacement even when it supports a d
     $service = (new ImageCompressorFactory())(new ContainerValue($container, new Config([], new Environment([]))));
 
     expect($service->canCompressFormat('image/gif'))->toBeTrue();
+});
+
+test('unavailable built-in compressors are excluded before any source is detected', function (): void {
+    $detector = $this->createMock(MimeTypeDetectorInterface::class);
+    $detector->expects($this->never())->method('detectMimeType');
+    $processor = $this->createStub(ImageProcessorInterface::class);
+    $processor->method('supports')->willReturn(false);
+    $services = [
+        MimeTypeDetectorInterface::class => $detector,
+        GdJpegCompressor::class => new GdJpegCompressor(processor: $processor),
+        GdPngCompressor::class => new GdPngCompressor(processor: $processor),
+        GdWebPCompressor::class => new GdWebPCompressor(processor: $processor),
+        GdAvifCompressor::class => new GdAvifCompressor(processor: $processor),
+    ];
+    $container = $this->createStub(ContainerInterface::class);
+    $container->method('has')->willReturnCallback(static fn (string $id): bool => isset($services[$id]));
+    $container->method('get')->willReturnCallback(static fn (string $id): object => $services[$id]);
+    $service = (new ImageCompressorFactory())(new ContainerValue($container, new Config([], new Environment([]))));
+    $file = tempnam(sys_get_temp_dir(), 'compression-no-codec-');
+    try {
+        file_put_contents($file, 'source');
+
+        expect($service->canCompress('source'))->toBeFalse()
+            ->and($service->canCompressFile($file))->toBeFalse()
+            ->and(fn () => $service->compress('source'))->toThrow(CompressionException::class, 'No image compressors are registered.');
+    } finally {
+        unlink($file);
+    }
 });
 
 test('default composition omits an unavailable native encoder', function (): void {

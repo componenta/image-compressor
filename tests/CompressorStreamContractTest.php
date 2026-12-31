@@ -134,7 +134,7 @@ final class CompressorStreamContractTest extends TestCase
             },
         );
         $handler = $this->createMock(ImageCompressorInterface::class);
-        $handler->method('supports')->with('image/jpeg')->willReturn(true);
+        $handler->method('supports')->willReturnCallback(static fn (string $mime): bool => $mime === 'image/jpeg');
         $handler->expects($detections === 0 ? $this->never() : $this->once())->method('compress')->willReturnCallback(
             static function (string|StreamInterface $source, ?\Componenta\Image\Compressor\ImageCompressionOptions $options = null) use ($expected): CompressedImage {
                 self::assertSame($expected, $source);

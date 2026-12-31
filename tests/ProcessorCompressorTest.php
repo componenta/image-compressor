@@ -58,6 +58,38 @@ test('generic compression enforces output limits before the onlyIfSmaller policy
     expect(fn() => $limited->compress('raw', new ImageCompressionOptions(onlyIfSmaller: true)))->toThrow(CompressionException::class, 'output byte limit');
 });
 
+test('generic compression rejects convenience options one at a time', function (array $settings): void {
+    $processor = $this->createMock(ImageProcessorInterface::class);
+    $processor->expects($this->never())->method('process');
+    $codec = new ProcessorCompressor($processor, new ImageProcessingOptions('image/png', ['image/png']), 'png');
+
+    expect(fn () => $codec->compress('source', new ImageCompressionOptions(...$settings)))
+        ->toThrow(CompressionException::class, 'Use engine-specific encodingOptions with a processor codec.');
+})->with([
+    'quality' => [['quality' => 80]],
+    'compression' => [['compressionLevel' => 3]],
+    'speed' => [['avifSpeed' => 6]],
+]);
+
+test('generic compression without options returns the processed bytes without diagnostics', function (): void {
+    $encoding = new GdEncodingOptions('image/png', compressionLevel: 2);
+    $configuration = new ImageProcessingOptions($encoding, ['image/png']);
+    $processor = $this->createMock(ImageProcessorInterface::class);
+    $processor->expects($this->once())->method('process')->with('source', $configuration)->willReturn('processed bytes');
+    $codec = new ProcessorCompressor($processor, $configuration, 'png');
+
+    set_error_handler(static function (int $level, string $message, string $file, int $line): never {
+        throw new ErrorException($message, 0, $level, $file, $line);
+    });
+    try {
+        $result = $codec->compress('source');
+    } finally {
+        restore_error_handler();
+    }
+
+    expect($result->content)->toBe('processed bytes');
+});
+
 test('built-in GD codec forwards explicit engine options', function (): void {
     $encoding = new GdEncodingOptions('image/webp', lossless: true);
     $processor = $this->createMock(ImageProcessorInterface::class);

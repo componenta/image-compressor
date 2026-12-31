@@ -23,6 +23,9 @@ use Componenta\Image\Processing\MimeTypeAliases as MimeAliases;
 use Componenta\Image\Compressor\Internal\SourceReader;
 use Psr\Http\Message\StreamInterface;
 
+use function str_contains;
+use function strlen;
+
 final class ImageCompressor
 {
     /** @var list<ImageCompressorInterface> */
@@ -155,16 +158,7 @@ final class ImageCompressor
     /** @throws CompressionExceptionInterface */
     private function compressBytes(string $source, ?ImageCompressionOptions $options): CompressedImage
     {
-        try {
-            $sourceMimeType = $this->detector->detectMimeType($source);
-        } catch (DetectorExceptionInterface $error) {
-            throw new CompressionException('Unable to detect source image MIME type.', previous: $error);
-        }
-
-        if ($sourceMimeType === null) {
-            throw CompressionException::undetectableSourceType();
-        }
-
+        $sourceMimeType = $this->detectSourceMimeType($source);
         $compressor = $this->findCompressor($sourceMimeType);
 
         if (!$compressor instanceof ImageCompressorInterface) {
@@ -177,18 +171,31 @@ final class ImageCompressor
         }
 
         $image = $compressor->compress($source, $options);
-        if ($image->size > $this->limits->maxOutputBytes) {
+        $encodedSize = $image->size;
+        if ($encodedSize > $this->limits->maxOutputBytes) {
             throw new CompressionException('Encoded image exceeds the output byte limit.');
         }
         if (MimeAliases::normalize($image->mimeType) !== MimeAliases::normalize($sourceMimeType->value)) {
             throw new CompressionException('Compressor returned an invalid or different image format.');
         }
 
-        if ($options?->onlyIfSmaller === true && strlen($image->content) >= strlen($source)) {
+        if ($options?->onlyIfSmaller === true && $encodedSize >= strlen($source)) {
             return new CompressedImage($source, $image->mimeType, $image->extension);
         }
 
         return $image;
+    }
+
+    /** @throws CompressionException */
+    private function detectSourceMimeType(string $source): MimeType
+    {
+        try {
+            $mime = $this->detector->detectMimeType($source);
+        } catch (DetectorExceptionInterface $error) {
+            throw new CompressionException('Unable to detect source image MIME type.', previous: $error);
+        }
+
+        return $mime ?? throw CompressionException::undetectableSourceType();
     }
 
     private function findCompressor(MimeType $sourceMimeType): ?ImageCompressorInterface
